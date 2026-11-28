@@ -1,6 +1,6 @@
 #include "CornersOrnament.h"
 
-CornersOrnament::CornersOrnament(BorderedBox* rb, float r, DirectX::XMFLOAT2 i) 
+CornersOrnament::CornersOrnament(Box* rb, float r, DirectX::XMFLOAT2 i) 
 {
 	renderBox = rb;
 	size = DirectX::XMFLOAT2(1, r);

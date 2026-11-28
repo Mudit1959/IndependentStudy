@@ -1,6 +1,6 @@
 #pragma once
 
-#include "BorderedBox.h"
+#include "Box.h"
 
 static const int maxNodes = 10;
 
@@ -8,7 +8,7 @@ class Branch
 {
 
 public:
-	Branch(BorderedBox* rb, float x, float y, float diameter, float endRelX = 20, float endRelY = -20, float endD = 20);
+	Branch(Box* rb, float x, float y, float diameter, float endRelX = 20, float endRelY = -20, float endD = 20);
 	
 	void AddNode(float relX, float relY, float diameter);
 	void PopNode();
@@ -38,7 +38,7 @@ private:
 	// A branch consists of several circle/nodes, linked by lines, that grow and shrink. 
 	// When growing, the line extends to the center of a node. When it arrives, the line continues to grow, but it also prompts the node to grow to its full diameter.
 
-	BorderedBox* renderBox; // I want a pointer to one box object that I use repeatedly during each draw call
+	Box* renderBox; // I want a pointer to one box object that I use repeatedly during each draw call
 
 	// I want a way to track all the X and Y positions of each node, with a maximum of ... nodes
 	// The start node can be of any size, the end node must be of size 10 -> could change this.

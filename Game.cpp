@@ -5,7 +5,7 @@
 #include "PathHelpers.h"
 #include "Window.h"
 
-#include "BorderedBox.h"
+#include "Box.h"
 #include "BackgroundRipple.h"
 #include "Branch.h"
 #include "CornersOrnament.h"
@@ -25,7 +25,7 @@ using namespace DirectX;
 
 
 Branch* branch;
-BorderedBox* renderBox;
+Box* renderBox;
 BackgroundRipple* ripplesBG;
 CornersOrnament* corners;
 
@@ -45,7 +45,7 @@ Game::Game()
 	whxy[2] = 100;
 	whxy[3] = 50;
 	
-	renderBox = new BorderedBox(); // ready to use
+	renderBox = new Box(); // ready to use
 	ripplesBG = new BackgroundRipple(600.0f, 600.0f);
 	
 	corners = new CornersOrnament(renderBox);
@@ -190,6 +190,8 @@ void Game::Draw(float deltaTime, float totalTime)
 		Graphics::Context->ClearDepthStencilView(Graphics::DepthBufferDSV.Get(), D3D11_CLEAR_DEPTH, 1.0f, 0);
 	}
 
+	Graphics::DisableZBuffer();
+
 	// Frame DRAW
 	{
 		ripplesBG->Draw(deltaTime);
@@ -200,6 +202,8 @@ void Game::Draw(float deltaTime, float totalTime)
 
 		corners->Draw(deltaTime);
 	}
+
+	Graphics::EnableZBuffer();
 
 	// Frame END
 	// - These should happen exactly ONCE PER FRAME

@@ -16,7 +16,7 @@ struct Vertex
 struct Box_VS_Data 
 {
 	DirectX::XMFLOAT2 offset;
-	DirectX::XMFLOAT2 screenSize;
+	DirectX::XMFLOAT2 onePixelSize;
 
 	DirectX::XMFLOAT2 boxSize;
 	float opacity;
@@ -28,7 +28,7 @@ struct Box_VS_Data
 
 struct Ripple_VS_Data 
 {
-	DirectX::XMFLOAT2 screenSize;
+	DirectX::XMFLOAT2 onePixelSize;
 	DirectX::XMFLOAT2 backgroundSize;
 	DirectX::XMFLOAT4 color;
 };

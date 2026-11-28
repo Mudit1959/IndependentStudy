@@ -3,7 +3,7 @@
 cbuffer BoxData : register(b0)
 {
     float2 offset;
-    float2 screenSize;
+    float2 onePixelSize;
 	
     float2 boxSize;
     float opacity;
@@ -36,8 +36,7 @@ VertexToPixel main( VertexShaderInput input )
     float4 finalPos = float4(input.localPosition, 1.0f);
 	
     // Calculate the increment of one pixel one screen both along the X and Y axes
-    float xOnePixel = 2.0f / screenSize.x;
-    float yOnePixel = 2.0f / screenSize.y;
+    // This is calculated one-time on the CPU-side, to make it easier on the GPU
     
 	// Scaling needs to take place in two stages. 
 	// The first is to scale the box according to the final pixel length and height we want. 
@@ -61,14 +60,14 @@ VertexToPixel main( VertexShaderInput input )
 	// Once the points have been shifted, we now apply the single pixel ratio calculated for each axis 
 	// to correctly map it on screen.
 	// This is the 'second scaling'. - costed me 1 hour to figure out
-    finalPos.x *= (xOnePixel);
-    finalPos.y *= (yOnePixel);
+    finalPos.x *= (onePixelSize.x);
+    finalPos.y *= (onePixelSize.y);
     
 	
 	// Then Translate -> using the single pixel increments calculated before, translate the vertices
 	// The vertices are translated from the top left corner of the screen, with positive X to the right, and positive Y going down.
-    finalPos.x += -1 + (xOnePixel * offset.x);
-    finalPos.y += 1 - (yOnePixel * offset.y);
+    finalPos.x += -1 + (onePixelSize.x * offset.x);
+    finalPos.y += 1 - (onePixelSize.y * offset.y);
 
 	// Here we're essentially passing the input position directly through to the next
 	// stage (rasterizer), though it needs to be a 4-component vector now.  

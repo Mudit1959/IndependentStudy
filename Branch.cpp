@@ -1,7 +1,7 @@
 #include "Branch.h"
 #include <cmath>
 
-Branch::Branch(BorderedBox* rb, float x, float y, float d, float endRelX, float endRelY, float endD)
+Branch::Branch(Box* rb, float x, float y, float d, float endRelX, float endRelY, float endD)
 {
 	renderBox = rb;
 	wholeOffset = DirectX::XMFLOAT2(x, y);

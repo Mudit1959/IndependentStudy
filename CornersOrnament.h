@@ -1,12 +1,12 @@
 #pragma once
 
-#include "BorderedBox.h"
+#include "Box.h"
 
 
 class CornersOrnament
 {
 public:
-	CornersOrnament(BorderedBox* rb, float r = 2.0f, DirectX::XMFLOAT2 i = DirectX::XMFLOAT2(20, 20));
+	CornersOrnament(Box* rb, float r = 2.0f, DirectX::XMFLOAT2 i = DirectX::XMFLOAT2(20, 20));
 	
 	inline void SetRatio(float r) { size = DirectX::XMFLOAT2(1, r); }
 	inline void ScaleWithWidth(float w) { size = DirectX::XMFLOAT2(w, size.y * w); }
@@ -15,7 +15,7 @@ public:
 	void Draw(float deltaTime);
 
 private:
-	BorderedBox* renderBox;
+	Box* renderBox;
 	DirectX::XMFLOAT2 size;
 	DirectX::XMFLOAT2 inset;
 	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> corner;

@@ -11,7 +11,7 @@ BackgroundRipple::BackgroundRipple(float w, float h)
 	
 	width = w;
 	height = h;
-	printf("%d",dataTypeSize);
+	printf("%d",int('a'));
 
 	
 
@@ -212,7 +212,7 @@ void BackgroundRipple::LoadTextures()
 	td.Height = height;
 	td.MipLevels = 1; // How many times are we halving this texture to create different resolutions to sample from? -> In this case, we do not want any lower levels of sampling than just 1 texture
 	td.ArraySize = 1; // Only more than 1 if we are creating a Texture2D array! -> Do not confuse this with the pixels holding 4 float values for color 
-	td.BindFlags = D3D11_BIND_UNORDERED_ACCESS | D3D11_BIND_SHADER_RESOURCE; // I want to sample this in a shader, hence shader resource.
+	td.BindFlags = D3D11_BIND_UNORDERED_ACCESS | D3D11_BIND_SHADER_RESOURCE; // I want to sample this in a shader, hence shader resource, along with unordered access view.
 	td.CPUAccessFlags = 0; // I want to be able to edit the texture when the mouse is being pressed. -> Writing data to a specific position
 	td.MiscFlags = 0; // No miscellaneous information to give.
 	td.Usage = D3D11_USAGE_DEFAULT; // I want to be able to edit the texture when the mouse is being pressed. -> Writing data to a specific position
@@ -346,11 +346,11 @@ void BackgroundRipple::LoadSampler()
 	// 1) Address mode : What should the shader do if the UV value of a pixel is outside the 0 - 1 UV range?
 	// 2) Filter : What should the shader do if the UV value falls right between two pixels?
 
-	// Three kinds of filters : Point filtering, linear filtering, anisotropic filtering
+	// Three kinds of filters : Point filtering (pixelated), linear filtering (blurred), anisotropic filtering (very cool! Used to prevent excessive blurring, add sharpness, and color correct visuals)
 	// Three stages of filtering : Minification, Magnification, Mipmap reference
-	// Minification is when the pixels making up the object on screen encompass an area smaller than the size of the texture
-	// Magnification is when the pixels making up the object on screen encompass an area larger than the size of the texture
-	// Mipmap reference
+	// Minification is when the pixels making up the object on screen encompass an area smaller than the size of the texture -> CHECK
+	// Magnification is when the pixels making up the object on screen encompass an area larger than the size of the texture -> CHECK
+	// Mipmap reference -> REVISE
 	// Address modes : Border, Clamp, Wrap, Mirror, Mirror Once
 	
 	D3D11_SAMPLER_DESC samplerDesc = {};
@@ -423,8 +423,8 @@ void BackgroundRipple::UpdateBuffers()
 		// Binding buffer -> OLD
 		// Graphics::Context->VSSetConstantBuffers(0, 1, constantBuffer.GetAddressOf());
 		
-		constData.screenSize.x = Window::Width();
-		constData.screenSize.y = Window::Height();
+		constData.onePixelSize.x = 2.0f / Window::Width();
+		constData.onePixelSize.y = 2.0f / Window::Height();
 
 		Graphics::FillAndBindNextConstantBuffer(&constData, sizeof(Ripple_VS_Data), D3D11_VERTEX_SHADER, 0);
 	}
@@ -447,7 +447,6 @@ void BackgroundRipple::UpdateBuffers()
 	// -- DISABLE DEPTH BUFFER --
 	// -- SET OUTPUT MERGER STATE / BLEND STATE --
 	{
-		Graphics::DisableZBuffer();
 		Graphics::Context->OMSetBlendState(blendState.Get(), NULL, 0xffffff);
 	}
 
@@ -457,9 +456,7 @@ void BackgroundRipple::UpdateBuffers()
 	isCurrent = !isCurrent;
 	timePassed = 0;
 
-	// -- RE-ENABLE Z-BUFFER --
 	// -- RESET RENDER TARGET --
-	Graphics::EnableZBuffer();
 	ID3D11UnorderedAccessView* nullUAV[2] = {nullptr, nullptr};
 	Graphics::Context->OMSetRenderTargetsAndUnorderedAccessViews(1, Graphics::BackBufferRTV.GetAddressOf(), Graphics::DepthBufferDSV.Get(), 1, 2, nullUAV, NULL);
 }
@@ -496,8 +493,8 @@ void BackgroundRipple::Draw(float deltaTime)
 	{
 		// Binding buffer -> OLD
 		// Graphics::Context->VSSetConstantBuffers(0, 1, constantBuffer.GetAddressOf());
-		constData.screenSize.x = Window::Width();
-		constData.screenSize.y = Window::Height();
+		constData.onePixelSize.x = 2.0f / Window::Width();
+		constData.onePixelSize.y = 2.0f / Window::Height();
 		
 		Graphics::FillAndBindNextConstantBuffer(&constData, sizeof(Ripple_VS_Data), D3D11_VERTEX_SHADER, 0);
 	}
@@ -520,16 +517,12 @@ void BackgroundRipple::Draw(float deltaTime)
 	// -- DISABLE DEPTH BUFFER --
 	// -- SET OUTPUT MERGER STATE / BLEND STATE --
 	{
-		Graphics::DisableZBuffer();
 		Graphics::Context->OMSetBlendState(blendState.Get(), NULL, 0xffffff);
 	}
 
 	// -- DRAW TRIANGLES BASED ON INDICES --
 	Graphics::Context->DrawIndexed(indexCount, 0, 0);
 	Graphics::Context->PSSetShaderResources(0, 1, unbindPS);
-
-	// -- RE-ENABLE Z-BUFFER --
-	Graphics::EnableZBuffer();
 
 	timePassed += deltaTime;
 }

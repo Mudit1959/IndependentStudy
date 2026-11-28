@@ -165,7 +165,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="BackgroundRipple.cpp" />
-    <ClCompile Include="BorderedBox.cpp" />
+    <ClCompile Include="Box.cpp" />
     <ClCompile Include="Branch.cpp" />
     <ClCompile Include="CornersOrnament.cpp" />
     <ClCompile Include="Game.cpp" />
@@ -181,11 +181,12 @@
     <ClCompile Include="Input.cpp" />
     <ClCompile Include="Main.cpp" />
     <ClCompile Include="PathHelpers.cpp" />
+    <ClCompile Include="LineOfText.cpp" />
     <ClCompile Include="Window.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="BackgroundRipple.h" />
-    <ClInclude Include="BorderedBox.h" />
+    <ClInclude Include="Box.h" />
     <ClInclude Include="Branch.h" />
     <ClInclude Include="BufferStructs.h" />
     <ClInclude Include="CornersOrnament.h" />
@@ -201,6 +202,7 @@
     <ClInclude Include="ImGui\imstb_truetype.h" />
     <ClInclude Include="Input.h" />
     <ClInclude Include="PathHelpers.h" />
+    <ClInclude Include="LineOfText.h" />
     <ClInclude Include="Vertex.h" />
     <ClInclude Include="Window.h" />
   </ItemGroup>

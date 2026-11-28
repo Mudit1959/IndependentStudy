@@ -16,7 +16,7 @@
 
 enum Kind 
 {
-	Box, 
+	NormalBox, 
 	SmoothLine, 
 	Circle, 
 	CornerOrnament
@@ -27,12 +27,12 @@ enum Kind
 /// Every box would have a constant vertex count -> 4, and index count -> 6
 /// Every smooth line would have a constant vertex count -> 5, and index count -> 9
 /// </summary>
-class BorderedBox 
+class Box 
 {
 
 public:
 
-	BorderedBox();
+	Box();
 	void CreateGeometry();
 	void LoadShaders();
 	void Draw(float deltaTime);
@@ -45,7 +45,7 @@ public:
 	void SetCornerInset(float x, float y);
 	void SetInvSmoothIntensity(float i);
 	void SetOpacity(float opacity);
-	void SetKind(Kind k = Box);
+	void SetKind(Kind k = NormalBox);
 	void FlipXYAndBind(bool flipX = false, bool flipY = false);
 	
 

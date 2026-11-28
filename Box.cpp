@@ -1,4 +1,4 @@
-#include "BorderedBox.h"
+#include "Box.h"
 #include "Window.h"
 
 using namespace DirectX;
@@ -7,7 +7,7 @@ const float PI = 3.14159265f;
 
 
 
-BorderedBox::BorderedBox() 
+Box::Box() 
 {
 	vertexCount = 4; // Every box is made of 4 vertices
 	indexCount = 6; 
@@ -22,59 +22,59 @@ BorderedBox::BorderedBox()
 
 }
 
-void BorderedBox::SetKind(Kind k)
+void Box::SetKind(Kind k)
 {
 	kind = k;
 }
 
-void BorderedBox::SetWidthHeight(float x, float y) 
+void Box::SetWidthHeight(float x, float y) 
 {
 	if (x < 0 || y < 0) { return; }
 	data.boxSize = DirectX::XMFLOAT2(x, y);	
 }
 
-void BorderedBox::SetXY(float x, float y)
+void Box::SetXY(float x, float y)
 {
 	if (x < 0 || y < 0) { return; }
 	data.offset = DirectX::XMFLOAT2(x, y);
 }
 
-void BorderedBox::SetOpacity(float opacity)
+void Box::SetOpacity(float opacity)
 {
 	if (opacity < 0) { return; }
 	data.opacity = opacity;
 }
 
-void BorderedBox::SetColor(float r, float g, float b) 
+void Box::SetColor(float r, float g, float b) 
 {
 	data.color = DirectX::XMFLOAT3(r, g, b);
 }
 
-void BorderedBox::SetAngle(float a) 
+void Box::SetAngle(float a) 
 {
 	data.angle = a;
 }
 
-void BorderedBox::SetInvSmoothIntensity(float i)
+void Box::SetInvSmoothIntensity(float i)
 {
 	if (i < 0) { return; }
 	data.inverseSmoothIntensity = i;
 }
 
-void BorderedBox::FlipXYAndBind(bool flipX, bool flipY)
+void Box::FlipXYAndBind(bool flipX, bool flipY)
 {
 	cornerOData.flipX = flipX ? 1 : 0;
 	cornerOData.flipY = flipY ? 1 : 0;
 	
-	data.offset.x = flipX ? data.screenSize.x - inset.x - data.boxSize.x : inset.x;
-	data.offset.y = flipY ? data.screenSize.y - inset.y - data.boxSize.y : inset.y;
+	data.offset.x = flipX ? Window::Width() - inset.x - data.boxSize.x : inset.x;
+	data.offset.y = flipY ? Window::Height() - inset.y - data.boxSize.y : inset.y;
 
 	Graphics::FillAndBindNextConstantBuffer(&data, sizeof(Box_VS_Data), D3D11_VERTEX_SHADER, 0);
 	Graphics::FillAndBindNextConstantBuffer(&cornerOData, sizeof(CornerO_PS_Data), D3D11_PIXEL_SHADER, 0);
 	
 }
 
-void BorderedBox::CreateGeometry()
+void Box::CreateGeometry()
 {
 
 	// -- COLORS -- 
@@ -270,7 +270,7 @@ void BorderedBox::CreateGeometry()
 
 }
 
-void BorderedBox::LoadShaders() 
+void Box::LoadShaders() 
 {
 	// -- SHADERS --
 	{
@@ -432,7 +432,7 @@ void BorderedBox::LoadShaders()
 
 
 
-void BorderedBox::Draw(float deltaTime)
+void Box::Draw(float deltaTime)
 {
 	if (kind == CornerOrnament) { return; }
 
@@ -467,7 +467,7 @@ void BorderedBox::Draw(float deltaTime)
 		Graphics::Context->VSSetShader(vertexShader.Get(), 0, 0);
 		switch (kind) 
 		{
-			case Box:
+			case NormalBox:
 				Graphics::Context->PSSetShader(pixelShader.Get(), 0, 0);
 				break;
 
@@ -512,17 +512,15 @@ void BorderedBox::Draw(float deltaTime)
 
 		// Binding buffer -> OLD
 		// Graphics::Context->VSSetConstantBuffers(0, 1, constantBuffer.GetAddressOf());
-		data.screenSize.x = Window::Width();
-		data.screenSize.y = Window::Height();
+		data.onePixelSize.x = 2.0f / Window::Width();
+		data.onePixelSize.y = 2.0f / Window::Height();
 		Graphics::FillAndBindNextConstantBuffer(&data, sizeof(Box_VS_Data), D3D11_VERTEX_SHADER, 0);
 	}
 
 	// -- SET OUTPUT MERGER STATE / BLEND STATE --
 	// -- DISABLE DEPTH BUFFER --
 	{
-
-		Graphics::DisableZBuffer();
-		Graphics::Context->OMSetBlendState(blendState.Get(), NULL, 0xffffff);
+		//Graphics::Context->OMSetBlendState(blendState.Get(), NULL, 0xffffff);
 	}
 		
 	// -- DRAW TRIANGLES BASED ON INDICES --
@@ -536,14 +534,10 @@ void BorderedBox::Draw(float deltaTime)
 			Graphics::Context->DrawIndexed(indexCount,0,0);
 			break;
 	}
-
-	// -- RE-ENABLE Z-BUFFER --
-	Graphics::EnableZBuffer();
-		
 	
 }
 
-void BorderedBox::DrawCornerOrnament(ID3D11ShaderResourceView** address, DirectX::XMFLOAT2 i, DirectX::XMFLOAT2 size, float deltaTime)
+void Box::DrawCornerOrnament(ID3D11ShaderResourceView** address, DirectX::XMFLOAT2 i, DirectX::XMFLOAT2 size, float deltaTime)
 {
 
 	// -- SET TOPOLOGY --
@@ -579,16 +573,14 @@ void BorderedBox::DrawCornerOrnament(ID3D11ShaderResourceView** address, DirectX
 	}
 
 	// -- SET OUTPUT MERGER STATE / BLEND STATE --
-	// -- DISABLE DEPTH BUFFER --
 	{
-		Graphics::DisableZBuffer();
-		Graphics::Context->OMSetBlendState(blendState.Get(), NULL, 0xffffff);
+		//Graphics::Context->OMSetBlendState(blendState.Get(), NULL, 0xffffff);
 	}
 
 	// -- SETTING UP STRUCT FOR 4 DRAW CALLS--
 	{
-		data.screenSize.x = Window::Width();
-		data.screenSize.y = Window::Height();
+		data.onePixelSize.x = 2.0f / Window::Width();
+		data.onePixelSize.y = 2.0f / Window::Height();
 		data.boxSize = size;
 		inset = i;
 	}
@@ -607,8 +599,5 @@ void BorderedBox::DrawCornerOrnament(ID3D11ShaderResourceView** address, DirectX
 	// -- UNBIND ANY SHADER RESOURCES --
 	ID3D11SamplerState* null[1] = { nullptr };
 	Graphics::Context->PSSetSamplers(0, 1, null);
-
-	// -- RE-ENABLE Z-BUFFER --
-	Graphics::EnableZBuffer();
 
 }
