@@ -1,5 +1,5 @@
 #include "Box.h"
-#include "Window.h"
+
 
 using namespace DirectX;
 
@@ -276,14 +276,14 @@ void Box::LoadShaders()
 	{
 		// Shaders are not typical resources. 
 		// They need to be precompiled. This is done by including <d3dcompiler.h>
-		// They do not require a resource description, but they do need a blob.
+		// They do not require a resource description, but they do need a BLOB.
 		
-		// Every shader is first read into a Binary Large OBject (blob)
+		// Every shader is first read into a Binary Large OBject (BLOB)
 		// Essentially, a big chunk of data. 
 		D3DReadFileToBlob(FixPath(pixelShaderPath).c_str(), &pixelShaderBlob);
 		D3DReadFileToBlob(FixPath(vertexShaderPath).c_str(), &vertexShaderBlob);
 
-		 
+		// -- The shaders are being created on the GPU, so the address to be provided is fetched through GetAddressOf(), not Get()!
 		Graphics::Device->CreatePixelShader(
 			pixelShaderBlob->GetBufferPointer(), // Where is the blob located?	
 			pixelShaderBlob->GetBufferSize(),	// How big is the blob?

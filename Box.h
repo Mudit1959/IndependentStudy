@@ -3,7 +3,7 @@
 #include <d3d11.h>
 #include <DirectXMath.h>
 #include <wrl/client.h>
-
+#include "Window.h"
 
 #include "Graphics.h" // To draw on screen from the object itself
 #include "Vertex.h" // To define vertices
@@ -85,7 +85,7 @@ private:
 
 	Microsoft::WRL::ComPtr<ID3D11SamplerState> samplerState;
 
-	ID3DBlob* vertexShaderBlob;
+	ID3DBlob* vertexShaderBlob; // Blob data type does not have the version of DirectX in its name!
 	ID3DBlob* pixelShaderBlob;
 
 	std::wstring vertexShaderPath;

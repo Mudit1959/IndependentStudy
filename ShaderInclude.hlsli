@@ -48,5 +48,11 @@ struct RippleVertexToPixel
    
 };
 
+struct GlyphVertexToPixel
+{
+    float4 screenPosition : SV_POSITION; // XYZW position (System Value Position)
+    float2 uv : UVCOORD; // uv coordinates for sampling
+};
+
 
 

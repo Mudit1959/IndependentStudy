@@ -11,7 +11,6 @@ BackgroundRipple::BackgroundRipple(float w, float h)
 	
 	width = w;
 	height = h;
-	printf("%d",int('a'));
 
 	
 
@@ -207,6 +206,7 @@ void BackgroundRipple::LoadTextures()
 
 	// Trying a different method - store the alpha value and inverse alpha value of the ripple in the textures, and output to screen
 
+	// -- TEXTURE DESCRIPTION FOR BOTH PREVIOUS AND CURRENT BUFFER --
 	D3D11_TEXTURE2D_DESC td = {};
 	td.Width = width;
 	td.Height = height;

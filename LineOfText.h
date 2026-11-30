@@ -2,7 +2,8 @@
 #include <d3d11.h>
 #include <DirectXMath.h>
 #include <wrl/client.h>
-
+#include <WICTextureLoader.h>
+#include "Window.h"
 
 #include "Graphics.h" // To draw on screen from the object itself
 #include "Vertex.h" // To define vertices
@@ -30,14 +31,15 @@
 // The website had a toggle for clipping cells, which was essential to see if the glyphs were escaping the cell
 // The font size was 85 pt, and a transparent background was used for the texture
 
-#define ATLAS_WIDTH 2048
-#define ATLAS_HEIGHT 2800
+#define ATLAS_WIDTH 32768.0f
+#define ATLAS_HEIGHT 2800.0f
 #define ATLAS_CELL_PIXEL_WIDTH 128.0f
 #define ATLAS_CELL_PIXEL_HEIGHT 175.0f
-#define ATLAS_ROWS 16
-#define ATLAS_COLS 16
+#define ATLAS_ROWS 256
+#define ATLAS_COLS 1
 #define FRAME_TIME_PERIOD 1/60.0f;
-#define MAX_SB_SIZE 4096
+#define MAX_SB_SIZE 400
+#define TEST_TEXT "Are you ready?"
 
 // Every line of text consists of several characters
 // My initial idea was to treat each character like a quad, rendering several quads in a row. 
@@ -70,20 +72,20 @@
 // WORK - I will work to implement a system where I can switch between fonts and their appropriate kernings
 // I need to create the texure on the GPU, and store its view.
 // I need a sampler state to sample colors from the texture.
-// I could implement a transparent blend state, but I see no need for it considering every other element sets that blend state
+// I could implement a transparent blend state, but I see no need for it considering every other element sets that same blend state
 
 
 // I also need to define the structured buffer that will be used by the instanced vertex shaders to display text. 
 // The maximum capacity of a structured buffer is, I assume, the same as a constant buffer -> 4096 blocks of 16 bytes? By lookng at d7samurai's code
 // The structured buffer must hold:
-// a reference to the top-left uv coordinate of the correct letter on the atlas - float2
-// a kerning value - float
-// The structured buffer must be loaded with data. 
+// the cell number of the glyph in the texture
+// a kerning value for adjusting distance- float
+// The structured buffer must be loaded with data specific to the string I want to display. 
 
 // There are some constants to be used too, for easy resizing and positioning within the vertex shader
 // a ratio for cell width and cell height - float
-// a scaling factor for the final display on screen - float
-// a scaling factor for incrementing the UV coordinates - float
+// a scaling factor for the final display height and width on screen - float
+// jump by cell width along UV x axis, jump by cell height along uv y axis- float2
 // one pixel along the x and y axes of the screen - float2
 // the whole offset of the line in pixels - float2
 
@@ -101,8 +103,18 @@
 // sb->Structured Buffer
 struct sbData 
 {
-	DirectX::XMFLOAT2 atlasUV;
+	int atlasValue;
 	float kerning;
+};
+
+struct glyph_VS_Constants
+{
+	float widthToHeightRatio; 
+	float lineHeight;
+	DirectX::XMFLOAT2 jumpUV;
+
+	DirectX::XMFLOAT2 onePixelSize;
+	DirectX::XMFLOAT2 wholeOffset;
 };
 
 class LineOfText
@@ -110,23 +122,20 @@ class LineOfText
 
 public:
 	LineOfText(float x, float y);
+	~LineOfText();
 	void CreateStructuredBuffer();
-	void LoadTexture(char* atlasTextureFile);
+	//void LoadFonts();
 	void LoadSampler();
+	void LoadShaders();
 
 	void Draw();
-
-	ID3D11ShaderResourceView* atlasSRV;
-	ID3D11Buffer* glyphsSB; 
-	ID3D11SamplerState* samplerState;
 
 	
 
 
 private:
-
-	const char* text = "Hello";
 	sbData* glyphInfo;
+	glyph_VS_Constants cbData;
 	int glyphCount;
 
 	float ratioWidthToHeight; // This ratio establishes a line with a glyph height of 1 pixel
@@ -135,8 +144,22 @@ private:
 	int pixelLength; // Length of the line of text
 	DirectX::XMFLOAT2 wholeOffset; // Where is the line located from the top-left corner of the screen?
 	float timePassed; // To track time between frames and add until the desired FPS duration
-	float kerning[ATLAS_ROWS][ATLAS_COLS] = { 0 }; // Kerning look-up 
+	float kerning[256] = { 0 }; // Kerning look-up 
 
-	D3D11_BUFFER_DESC sbDesc = {}; // The structured buffer description will never change
+	// -- POINTERS TO GPU RESOURCES --
+	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> atlasSRV;
+	Microsoft::WRL::ComPtr <ID3D11Buffer> glyphSB;
+	Microsoft::WRL::ComPtr <ID3D11ShaderResourceView> glyphSB_SRV;
+	Microsoft::WRL::ComPtr <ID3D11SamplerState> samplerState;
+
+	Microsoft::WRL::ComPtr<ID3D11VertexShader> vertexShader;
+	Microsoft::WRL::ComPtr<ID3D11PixelShader> pixelShader;
+
+	// -- PATHS AND BLOBS--
+	std::wstring vsPath, psPath;
+	ID3DBlob* vertexBlob;
+	ID3DBlob* pixelBlob;
+
+	
 };
 

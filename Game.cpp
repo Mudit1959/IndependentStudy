@@ -9,6 +9,7 @@
 #include "BackgroundRipple.h"
 #include "Branch.h"
 #include "CornersOrnament.h"
+#include "LineOfText.h"
 
 // ImGui header files
 #include "ImGui/imgui.h"
@@ -27,6 +28,7 @@ using namespace DirectX;
 Branch* branch;
 Box* renderBox;
 BackgroundRipple* ripplesBG;
+LineOfText* testDrive;
 CornersOrnament* corners;
 
 float whxy[4];
@@ -40,13 +42,14 @@ float objColor[4] = {255, 0, 0, 100};
 Game::Game()
 {
 	Game::ImGuiInitialize();
-	whxy[0] = 50;
-	whxy[1] = 50;
-	whxy[2] = 100;
-	whxy[3] = 50;
+	whxy[0] = 490;
+	whxy[1] = 280;
+	whxy[2] = 20;
+	whxy[3] = 20;
 	
 	renderBox = new Box(); // ready to use
-	ripplesBG = new BackgroundRipple(600.0f, 600.0f);
+	ripplesBG = new BackgroundRipple(Window::Width(), Window::Height());
+	testDrive = new LineOfText(410, 450);
 	
 	corners = new CornersOrnament(renderBox);
 	corners->ScaleWithWidth(20);
@@ -135,10 +138,11 @@ Game::~Game()
 	ImGui_ImplWin32_Shutdown();
 	ImGui::DestroyContext();
 
-	// Clean Up BorderedBox object
+	// Clean Up pointers to objects
 	delete branch;
 	delete renderBox;
 	delete ripplesBG;
+	delete testDrive;
 	
 }
 
@@ -201,6 +205,8 @@ void Game::Draw(float deltaTime, float totalTime)
 		branch->Draw();
 
 		corners->Draw(deltaTime);
+
+		testDrive->Draw();
 	}
 
 	Graphics::EnableZBuffer();

@@ -92,6 +92,6 @@ VertexToPixel main( VertexShaderInput input )
     output.smoothIntensity = smoothIntensity;
 
 	// Whatever we return will make its way through the pipeline to the
-	// next programmable stage we're using (the pixel shader for now)
+	// next programmable stage we're using (the pixel shader in this case)
 	return output;
 }
