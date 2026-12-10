@@ -173,4 +173,9 @@
     </None>
     <None Include="packages.config" />
   </ItemGroup>
+  <ItemGroup>
+    <Text Include="List.txt">
+      <Filter>Shaders</Filter>
+    </Text>
+  </ItemGroup>
 </Project>

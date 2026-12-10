@@ -30,11 +30,21 @@ struct Ripple_VS_Data
 {
 	DirectX::XMFLOAT2 onePixelSize;
 	DirectX::XMFLOAT2 backgroundSize;
-	DirectX::XMFLOAT4 color;
+};
+
+struct Ripple_CalcPS_Data 
+{
+	float damping;
+};
+
+struct Ripple_DisplayPS_Data 
+{
+	DirectX::XMFLOAT3 color;
 };
 
 struct CornerO_PS_Data 
 {
-	float flipX;
-	float flipY;
+	float flipX; // Using absolute values in the pixel shader and subtraction, can easily flip X or Y appearance by passing in 1 or 0?
+	float flipY; 
+	float opacityPercentage;
 };

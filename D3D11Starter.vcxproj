@@ -285,6 +285,9 @@
     <None Include="packages.config" />
     <None Include="ShaderInclude.hlsli" />
   </ItemGroup>
+  <ItemGroup>
+    <Text Include="List.txt" />
+  </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
     <Import Project="packages\directxtk_desktop_win10.2026.5.8.1\build\native\directxtk_desktop_win10.targets" Condition="Exists('packages\directxtk_desktop_win10.2026.5.8.1\build\native\directxtk_desktop_win10.targets')" />

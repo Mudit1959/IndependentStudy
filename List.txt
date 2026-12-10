@@ -1,0 +1,20 @@
+1 - Background Ripples
+
+2 - Corner Ornaments, w fade in control time and final offset
+
+3 - Greek Meander TextBox
+
+4 - Text Rendering with 3 different animations -> shrink w initial scale & time , fade w time,distance to control opacity & angle , typewriter
+
+5 - Animation on a quad
+
+6 - Snow effect
+
+7 - Traced manga panels
+
+8 - Ripple Button
+
+9 - Branches 
+
+10 - Rounded label box w sweep opacity
+

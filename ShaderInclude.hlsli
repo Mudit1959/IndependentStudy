@@ -41,7 +41,7 @@ struct RippleVertexToPixel
 	//  |    |                |
 	//  v    v                v
     float4 screenPosition : SV_POSITION; // XYZW position (System Value Position)
-    float4 color : COLOR; // RGBA color
+    
 	
     float2 uv : UVCOORD; // UV coordinates -> 0, 1
     int2 backgroundSize : BACKGROUND_SIZE; // Dimensions of buffer for 

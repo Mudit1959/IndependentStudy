@@ -3,6 +3,11 @@
 RWTexture2D<float> prevFrame : register(u1);
 RWTexture2D<float> nextFrame : register(u2);
 
+cbuffer RippleAttr : register(b0)
+{
+    float damping;
+}
+
 // background size should be passed as a contant here, rather than being assigned to each vertex and interpolated!
 // same should go for color
 
@@ -28,8 +33,8 @@ void main(RippleVertexToPixel input)
     value = value/2.0f;
     // different viable damping intensities
     // 0.9759 - 0.9859 - 0.9899 - 0.9959 - 0.9999
-    value *= 0.99990f;
-    value = value - nextFrame[index];
+    value *= damping;
+    value = max(value - nextFrame[index], 0);
     
     nextFrame[index] = value;
     

@@ -36,17 +36,20 @@ public:
 	void CreateGeometry();
 	void LoadShaders();
 	void Draw(float deltaTime);
-	void DrawCornerOrnament(ID3D11ShaderResourceView** address, DirectX::XMFLOAT2 inset, DirectX::XMFLOAT2 size, float deltaTime);
+
+	void DrawCornerOrnament(ID3D11ShaderResourceView** address, DirectX::XMFLOAT2 inset, DirectX::XMFLOAT2 size, float percentage);
+	void SetCornerInset(float x, float y);
+	void FlipXYAndBind(bool flipX = false, bool flipY = false);
 
 	void SetWidthHeight(float x, float y);
 	void SetXY(float x, float y);
 	void SetColor(float r, float g, float b);
 	void SetAngle(float a);
-	void SetCornerInset(float x, float y);
+	
 	void SetInvSmoothIntensity(float i);
 	void SetOpacity(float opacity);
 	void SetKind(Kind k = NormalBox);
-	void FlipXYAndBind(bool flipX = false, bool flipY = false);
+	
 	
 
 private:

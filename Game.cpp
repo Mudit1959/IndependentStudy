@@ -31,8 +31,10 @@ BackgroundRipple* ripplesBG;
 LineOfText* testDrive;
 CornersOrnament* corners;
 
-float whxy[4];
-float objColor[4] = {255, 0, 0, 100};
+float branchAttr[2];
+float cornerAttr[2];
+float rippleAttr[5];
+
 
 
 // --------------------------------------------------------
@@ -42,10 +44,10 @@ float objColor[4] = {255, 0, 0, 100};
 Game::Game()
 {
 	Game::ImGuiInitialize();
-	whxy[0] = 490;
-	whxy[1] = 280;
-	whxy[2] = 20;
-	whxy[3] = 20;
+	branchAttr[0] = 490;
+	branchAttr[1] = 280;
+	cornerAttr[0] = 50;
+	cornerAttr[1] = 80;
 	
 	renderBox = new Box(); // ready to use
 	ripplesBG = new BackgroundRipple(Window::Width(), Window::Height());
@@ -72,6 +74,8 @@ Game::Game()
 	
 	branch->SetDistCovered(800);
 	//branch->PopNode();
+
+	corners->SetInset(cornerAttr[0], cornerAttr[1]);
 }
 
 void Game::ImGuiInitialize() 
@@ -104,20 +108,27 @@ void Game::ImGuiUpdate(float deltaTime)
 void Game::ImGuiBuildUI() 
 {
 	ImGui::Begin("Testing...");
-	
+	static ImGuiSliderFlags flags = ImGuiSliderFlags_None;
+
 	if (ImGui::TreeNode("Branch"))
-	{
-		static ImGuiSliderFlags flags = ImGuiSliderFlags_None;
-		ImGui::DragFloat("Pos X (0 -> Screen Width)", &whxy[0], 0.5f, 0.0f, Window::Width(), "%.3f", flags);
-		ImGui::DragFloat("Pos Y (0 -> Screen Height)", &whxy[1], 0.5f, 0.0f, Window::Height(), "%.3f", flags);
+	{	
+		ImGui::DragFloat("Pos X (0 -> Screen Width)", &branchAttr[0], 0.5f, 0.0f, Window::Width(), "%.3f", flags);
+		ImGui::DragFloat("Pos Y (0 -> Screen Height)", &branchAttr[1], 0.5f, 0.0f, Window::Height(), "%.3f", flags);
 		ImGui::TreePop();
 	}
 
 	if (ImGui::TreeNode("Corner Ornament")) 
 	{
-		static ImGuiSliderFlags flags = ImGuiSliderFlags_None;
-		ImGui::DragFloat("Inset X (0 -> 50)", &whxy[2], 0.5f, 0.0f, 50, "%.3f", flags);
-		ImGui::DragFloat("Inset Y (0 -> 50)", &whxy[3], 0.5f, 0.0f, 50, "%.3f", flags);
+		ImGui::DragFloat("Inset X (0 -> 50)", &cornerAttr[0], 0.5f, 0.0f, 50, "%.3f", flags);
+		ImGui::DragFloat("Inset Y (0 -> 50)", &cornerAttr[1], 0.5f, 0.0f, 50, "%.3f", flags);
+		ImGui::TreePop();
+	}
+
+	if (ImGui::TreeNode("Ripple")) 
+	{
+		ImGui::ColorEdit3("Ripple Color", &rippleAttr[0], flags);
+		ImGui::DragFloat("Ripple Intensity (50 -> 255)", &rippleAttr[3], 0.5f, 50, 3000, "%.3f", flags);
+		ImGui::InputFloat("Ripple Damping Factor (0.5 -> 0.9999)", &rippleAttr[4], 0, 0, "%.3f", flags);
 		ImGui::TreePop();
 	}
 
@@ -168,8 +179,10 @@ void Game::Update(float deltaTime, float totalTime)
 		branch->ToggleIncrDecr();
 	}
 
-	corners->SetInset(whxy[2], whxy[3]);
-	branch->SetOffset(whxy[0], whxy[1]);
+	
+	corners->Update();
+	branch->SetOffset(branchAttr[0], branchAttr[1]);
+	ripplesBG->SetDropColorIntensityDamping(&rippleAttr[0]);
 	ripplesBG->Update(deltaTime);
 
 	// Example input checking: Quit if the escape key is pressed

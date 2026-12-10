@@ -4,7 +4,6 @@ cbuffer RippleData : register(b0)
 {
     float2 onePixelSize;
     float2 backgroundSize;
-    float4 color;
 }
 
 RippleVertexToPixel main(VertexShaderInput input)
@@ -39,7 +38,6 @@ RippleVertexToPixel main(VertexShaderInput input)
     output.screenPosition = finalPos;
     output.backgroundSize = (int2) backgroundSize;
     output.uv = input.uv;
-    output.color = color;
     
     return output;
 }

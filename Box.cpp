@@ -65,9 +65,9 @@ void Box::FlipXYAndBind(bool flipX, bool flipY)
 {
 	cornerOData.flipX = flipX ? 1 : 0;
 	cornerOData.flipY = flipY ? 1 : 0;
-	
-	data.offset.x = flipX ? Window::Width() - inset.x - data.boxSize.x : inset.x;
-	data.offset.y = flipY ? Window::Height() - inset.y - data.boxSize.y : inset.y;
+
+	data.offset.x = flipX ? Window::Width() - (inset.x) - data.boxSize.x : (inset.x);
+	data.offset.y = flipY ? Window::Height() - (inset.y) - data.boxSize.y : (inset.y);
 
 	Graphics::FillAndBindNextConstantBuffer(&data, sizeof(Box_VS_Data), D3D11_VERTEX_SHADER, 0);
 	Graphics::FillAndBindNextConstantBuffer(&cornerOData, sizeof(CornerO_PS_Data), D3D11_PIXEL_SHADER, 0);
@@ -537,7 +537,7 @@ void Box::Draw(float deltaTime)
 	
 }
 
-void Box::DrawCornerOrnament(ID3D11ShaderResourceView** address, DirectX::XMFLOAT2 i, DirectX::XMFLOAT2 size, float deltaTime)
+void Box::DrawCornerOrnament(ID3D11ShaderResourceView** address, DirectX::XMFLOAT2 i, DirectX::XMFLOAT2 size, float percentage)
 {
 
 	// -- SET TOPOLOGY --
@@ -587,6 +587,9 @@ void Box::DrawCornerOrnament(ID3D11ShaderResourceView** address, DirectX::XMFLOA
 
 	// -- DRAW 4 CORNERS --
 	
+	// The constant data for ornamental corners needs to hold one percentage value for opacity. 
+	// Rather than assigning it repeatedly in FlipXYAndBind, I'm adding it here. 
+	cornerOData.opacityPercentage = percentage;
 	FlipXYAndBind(false, false);
 	Graphics::Context->DrawIndexed(indexCount, 0, 0);
 	FlipXYAndBind(true, false);

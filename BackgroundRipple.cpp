@@ -12,7 +12,7 @@ BackgroundRipple::BackgroundRipple(float w, float h)
 	width = w;
 	height = h;
 
-	
+	rippleAttr = new float[rippleAttrNum]; // RGB and Initial Intensity of ripple
 
 	constData.backgroundSize = DirectX::XMFLOAT2(w, h);
 
@@ -24,6 +24,14 @@ BackgroundRipple::BackgroundRipple(float w, float h)
 	LoadShaders();
 	LoadTextures();
 	LoadSampler();
+}
+
+void BackgroundRipple::SetDropColorIntensityDamping(float* arr)
+{
+	for (int i = 0; i < rippleAttrNum; i++) 
+	{
+		rippleAttr[i] = *(arr + i);
+	}
 }
 
 void BackgroundRipple::CreateGeometry() 
@@ -205,6 +213,7 @@ void BackgroundRipple::LoadTextures()
 	// Every texture requires a description to be created. 
 
 	// Trying a different method - store the alpha value and inverse alpha value of the ripple in the textures, and output to screen
+	// UNORM means unsigned normalized integers -> normalized means 0-255 becomes a 0-1 value, however the value we provide is from 0-255
 
 	// -- TEXTURE DESCRIPTION FOR BOTH PREVIOUS AND CURRENT BUFFER --
 	D3D11_TEXTURE2D_DESC td = {};
@@ -216,7 +225,7 @@ void BackgroundRipple::LoadTextures()
 	td.CPUAccessFlags = 0; // I want to be able to edit the texture when the mouse is being pressed. -> Writing data to a specific position
 	td.MiscFlags = 0; // No miscellaneous information to give.
 	td.Usage = D3D11_USAGE_DEFAULT; // I want to be able to edit the texture when the mouse is being pressed. -> Writing data to a specific position
-	td.Format = DXGI_FORMAT_R32_FLOAT; // UNORM means unsigned normalized integers -> normalized means 0-255 becomes a 0-1 value, however the value we provide is from 0-255
+	td.Format = DXGI_FORMAT_R32_FLOAT; // R32 FLOAT is supported by UAVs, extremely important for sampling and storing data in this texture
 	// To indicate no multi-sampling, SampleDesc.Count = 1 & SampleDesc.Quality = 0
 	td.SampleDesc.Count = 1; // Number of multi-samples per pixel
 	td.SampleDesc.Quality = 0; // The higher the quality level, the worse the performance
@@ -231,7 +240,6 @@ void BackgroundRipple::LoadTextures()
 	int size = width * height; // total number of pixels
 	previousData = new float[size * channelSize]; // multiplied by 4 for rgba color channels
 	currentData = new float[size * channelSize];
-	float alphaVal;
 	int index;
 	for (int i = 0; i < height; i++) 
 	{
@@ -240,18 +248,9 @@ void BackgroundRipple::LoadTextures()
 			index = (i * width);
 			index += (j);
 			index *= channelSize;
-			// Set color 
-			// R
-			//currentData[index] = (unsigned char)alphaVal;
-			//previousData[index] = (unsigned char)0;
-			// G 
-			//currentData[index + 1] = (unsigned char)0;
-			//previousData[index + 1] = (unsigned char)0;
-			// B
-			//currentData[index + 2] = (unsigned char)0;
-			//previousData[index + 2] = (unsigned char)0;
 			
-			// A
+			// The textures store the alpha value of the ripple
+			// Initially, both are blank, so the alpha value is set to 0
 			currentData[index] = (float)0;
 			previousData[index] = (float)0;
 
@@ -294,7 +293,7 @@ void BackgroundRipple::LoadTextures()
 	// However, I will specify a shader resource view here
 
 	D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc = {};
-	srvDesc.Format = DXGI_FORMAT_R32_FLOAT;
+	srvDesc.Format = DXGI_FORMAT_R32_FLOAT; // Match it to the texture description!
 	srvDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
 	srvDesc.Texture2D.MipLevels = td.MipLevels;
 	srvDesc.Texture2D.MostDetailedMip = 0;
@@ -313,21 +312,19 @@ void BackgroundRipple::LoadTextures()
 	// However, the textures swap roles every frame, so a UAV must be created for each frame. 
 
 	D3D11_UNORDERED_ACCESS_VIEW_DESC uavDesc = {};
-	uavDesc.Format = DXGI_FORMAT_R32_FLOAT;
+	uavDesc.Format = DXGI_FORMAT_R32_FLOAT; // Match it to the texture description!
 	uavDesc.ViewDimension = D3D11_UAV_DIMENSION_TEXTURE2D;
 	uavDesc.Texture2D.MipSlice = td.MipLevels - 1;
 	Graphics::Device->CreateUnorderedAccessView(previous.Get(), &uavDesc, previousUAV.GetAddressOf());
 	Graphics::Device->CreateUnorderedAccessView(current.Get(), &uavDesc, currentUAV.GetAddressOf());
 
-	v1[0] = currentUAV.Get();
-	v1[1] = previousUAV.Get();
-	v1[2] = currentUAV.Get();
+	uavList[0] = currentUAV.Get();
+	uavList[1] = previousUAV.Get();
+	uavList[2] = currentUAV.Get();
 
 	// -- BOOLEAN FOR SWAPPING BUFFERS --
 	// -- ALPHA VALUE OF RIPPLE --
 	isCurrent = true;
-	alphaVals = new float[1];
-	alphaVals[0] = (float)4500.0f;
 	
 }
 
@@ -378,8 +375,6 @@ void BackgroundRipple::Update(float deltaTime)
 		printf("%i\n", frameX);
 		printf("%i\n", frameY);
 
-		
-
 		D3D11_BOX box = {};
 		box.back = 1;
 		box.front = 0;
@@ -389,13 +384,16 @@ void BackgroundRipple::Update(float deltaTime)
 		box.bottom = box.top+1;
 
 		// https://eatplayhate.me/2013/09/29/d3d11-texture-update-costs/
+		// &dropValue and &dropValue[0] give two different values entirely. 
+		// &dropValue -> pointer to the heap, which is a ridiculously large value, hence the jarring display
+		// &dropValue[3] -> pointer to the actual address on the heap, giving correct alpha value 
 		if (isCurrent) 
 		{
-			Graphics::Context->UpdateSubresource(current.Get(), 0, &box, &alphaVals[0], channelSize * dataTypeSize * width, height * channelSize * dataTypeSize * width);
+			Graphics::Context->UpdateSubresource(current.Get(), 0, &box, &rippleAttr[3], channelSize * dataTypeSize * width, height * channelSize * dataTypeSize * width);
 		}
 		else
 		{
-			Graphics::Context->UpdateSubresource(previous.Get(), 0, &box, &alphaVals[0], channelSize * dataTypeSize * width, height * channelSize * dataTypeSize * width);
+			Graphics::Context->UpdateSubresource(previous.Get(), 0, &box, &rippleAttr[3], channelSize * dataTypeSize * width, height * channelSize * dataTypeSize * width);
 		}
 	}
 
@@ -425,20 +423,22 @@ void BackgroundRipple::UpdateBuffers()
 		
 		constData.onePixelSize.x = 2.0f / Window::Width();
 		constData.onePixelSize.y = 2.0f / Window::Height();
+		dampingConst.damping = rippleAttr[4];
 
 		Graphics::FillAndBindNextConstantBuffer(&constData, sizeof(Ripple_VS_Data), D3D11_VERTEX_SHADER, 0);
+		Graphics::FillAndBindNextConstantBuffer(&dampingConst, sizeof(Ripple_CalcPS_Data), D3D11_PIXEL_SHADER, 0);
 	}
 
 	// -- SET SHADER RESOURCES & SAMPLER STATE--
 	{
 		if (isCurrent)
 		{
-			Graphics::Context->OMSetRenderTargetsAndUnorderedAccessViews(0, NULL, NULL, 1, 2, &v1[0], NULL);
+			Graphics::Context->OMSetRenderTargetsAndUnorderedAccessViews(0, NULL, NULL, 1, 2, &uavList[0], NULL);
 			
 		}
 		else
 		{
-			Graphics::Context->OMSetRenderTargetsAndUnorderedAccessViews(0, NULL, NULL, 1, 2, &v1[1], NULL);
+			Graphics::Context->OMSetRenderTargetsAndUnorderedAccessViews(0, NULL, NULL, 1, 2, &uavList[1], NULL);
 			
 		}
 	}
@@ -495,8 +495,14 @@ void BackgroundRipple::Draw(float deltaTime)
 		// Graphics::Context->VSSetConstantBuffers(0, 1, constantBuffer.GetAddressOf());
 		constData.onePixelSize.x = 2.0f / Window::Width();
 		constData.onePixelSize.y = 2.0f / Window::Height();
+
 		
+		colorConst.color = DirectX::XMFLOAT3(&rippleAttr[0]);
+
 		Graphics::FillAndBindNextConstantBuffer(&constData, sizeof(Ripple_VS_Data), D3D11_VERTEX_SHADER, 0);
+		Graphics::FillAndBindNextConstantBuffer(&colorConst, sizeof(Ripple_DisplayPS_Data), D3D11_PIXEL_SHADER, 0);
+
+
 	}
 
 	// -- SET SHADER RESOURCES & SAMPLER STATE--
