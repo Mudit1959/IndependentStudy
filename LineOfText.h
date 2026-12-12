@@ -100,7 +100,9 @@
 // UV y value = vertexID / 2
 // Each instance's offset will be pushed by a value proportional to the atlas cell width for now. With the kerning table implemented, the letter spacing can be adjusted and saved.
 
-// sb->Structured Buffer
+/// <summary>
+/// Each letter will need to refer to its index in the atlas (atlasValue) and a kerning value
+/// </summary>
 struct sbData 
 {
 	int atlasValue;
@@ -141,7 +143,7 @@ private:
 	float ratioWidthToHeight; // This ratio establishes a line with a glyph height of 1 pixel
 	int lineHeight; // This sets the height of the glyph and proportionally increases their width too
 
-	int pixelLength; // Length of the line of text
+	int pixelLength; // Length of the line of text in pixels
 	DirectX::XMFLOAT2 wholeOffset; // Where is the line located from the top-left corner of the screen?
 	float timePassed; // To track time between frames and add until the desired FPS duration
 	float kerning[256] = { 0 }; // Kerning look-up 
