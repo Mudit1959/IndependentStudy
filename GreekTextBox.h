@@ -31,7 +31,11 @@
 // Add x-offset depending on instance ID % 3
 //
 // Organization of textures in the one big texture map
-// Capital | Pillar | Base | Meander(Banner) | Background
+// Capital | Pillar | Base | Meander/Banner | Background
+// 
+// Order of rendering 
+// Background | Meander |  Pillar | Capital | Base
+// 
 // By replicating this over and over again, I could have different visuals for the same genre
 // The vertex shader would then take an additional texture-set value (ionic, doric, corinthian) to specify the style to use
 // The size of each set must be a constant value
@@ -47,25 +51,43 @@
 
 #define TEXTURE_SET_SIZE 5
 #define TEXTURE_SET_NUM 1
-#define GREEK_SB_MAX_SIZE 3
+#define GREEK_SB_MAX_SIZE 9
+
+enum T
+{
+	Capital = 0,
+	Pillar = 1,
+	Base = 2,
+	Background = 3,
+	Banner = 4
+};
 
 struct greek_SB_Data 
 {
-	DirectX::XMFLOAT2 textureElementRawSize; // yes, different for each element in the texture map
-	DirectX::XMFLOAT2 textureElementRawOffset; // yes, different for each element in the texture map
+	DirectX::XMFLOAT2 elementLocalRatioOffset; // how is this element positioned within the box, based on ratios of the box?
+	DirectX::XMFLOAT2 elementLocalPixelOffset; // any additional pixel offsets to add?
+	
+	DirectX::XMFLOAT2 elementLocalRatioSize; // in defined ratios, how big is the element on screen?
+	DirectX::XMFLOAT2 elementLocalPixelSizeAdd; // how many pixel should be added to the size?
+	DirectX::XMINT2 styleTexIndex;
 
-	int texOverride;
-	float cumulativeYOffset;
+	DirectX::XMINT2 scrollFlip;
+};
+
+struct greek_Textures_SB_Data 
+{
+	DirectX::XMFLOAT2 textureRawSize; // what is the size of the texture for this element in pixels on the map?
+	DirectX::XMFLOAT2 textureRawOffset; // which part of the map is this texture located? Offset along the y-axis in this case. 
 };
 
 struct greekVS_CB_Data 
 {
-	DirectX::XMFLOAT2 textureMapRawSize;
-	DirectX::XMFLOAT2 onePixelSize;
+	DirectX::XMFLOAT2 textureMapOnePixelSize; // What is the one pixel ratio used to set UV coordinates for the vertices?
+	DirectX::XMFLOAT2 screenOnePixelSize; // To scale and offset the entire textbox accurately.
 	
-	DirectX::XMFLOAT2 totalOffset;
-	float elementXOffset;
-	
+	DirectX::XMFLOAT2 textboxOffset; // where on the screen is the entire textbox?
+	float antaWidth;
+	float time;
 };
 
 
@@ -82,22 +104,54 @@ public:
 	void SetScaling(float wIn);
 	void SetOffset(float x, float y);
 
-	float texElementsRawSizes[TEXTURE_SET_SIZE * TEXTURE_SET_NUM * 2] = { 10,10, 10,10, 10,10, 100,10, 10,10 };
-	float texElementsRawOffsets[TEXTURE_SET_SIZE * TEXTURE_SET_NUM] = { 0 };
+	
 
 private:
 	// -- VARIABLES TO TRACK THE SIZE OF THE BOX AND ITS ELEMENTS -- 
-	int textureDataCount;
-	float totalWidth, totalHeight;
-	float antaWidth, meanderHeight, pillarHeight, antaBaseHeight, antaCapitalHeight;
+	// -- NOTE: all width and height variables APART from anta width are ratios!
+	// The entire textbox is scaled according to the anta's width. 
+	// There are 9 elements to 
+	// 
+	// Instead of having all 9 elements rendered at once, we can render the background, then group the meanders in 2, then group the 6 elements
+	// but it is too complex and unnecessary at the moment. The perceived advantage is reducing the size of the structured buffer, and no.of CPU calculations. However, the disadavntage would be multiple memcpy calls for each textbox!
+	
+	const float antaWidthR = 1;
+	float antaWidth; // Fed into the vertex shader and multiplied with the provided ratio for each vertex. Potentially faster, and less code on CPU side 
+	float totalWidthR, totalHeightR;
+	float meanderHeightR, pillarHeightR, antaBaseHeightR, antaCapitalHeightR;
+	
+	// Track the offset of the box from a top-left and a center anchor. 
+	// In the current setup, all elements of the box are generated at the top-left corner of the box with top-left anchors and are offsetted accordingly too. 
 	float leftAnchorOffset, centerAnchorOffset;
 
+	// To sample from the texture map, all the raw sizes and offsets should be stored. 
+	// This will be multiplied with the one pixel ratio in the vertex shader to yield the correct UV coordinates.
+	// Both X and Y values need to be stored, thus multiplied by 2
+	// Use mod in shader to add scrolling effect
+	// Capital | Pillar | Base | Background | Meander/Banner 
+	const int numTextures = TEXTURE_SET_SIZE * TEXTURE_SET_NUM;
+	const float texturesRawSizes[TEXTURE_SET_SIZE * TEXTURE_SET_NUM * 2] = { 10,10, 10,10, 10,10, 10,10, 100,10, };
+	// Not multiplying by 2 because offset only along y axis
+	const float texturesRawOffsets[TEXTURE_SET_SIZE * TEXTURE_SET_NUM] = { 0, 11, 22, 44, 33 };
+	//And finally, a way to store the onePixel ratio along X and Y axis for the texture map
+	DirectX::XMFLOAT2 textureMapOnePixelSize;
+
+	// To track the offset of the box as a whole.
+	DirectX::XMFLOAT2 textboxOffset;
+
+	int loopCounter; // reusable loop counter -> while initializing preLoad data for the structured buffer
+	
+
 	// -- POINTERS --
-	Microsoft::WRL::ComPtr<ID3D11Buffer> greekSB;
-	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> greekSB_SRV;
+	Microsoft::WRL::ComPtr<ID3D11Buffer> greek_Elements_SB;
+	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> greek_Elements_SB_SRV;
+	Microsoft::WRL::ComPtr<ID3D11Buffer> greek_Textures_SB;
+	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> greek_Textures_SB_SRV;
 	Microsoft::WRL::ComPtr<ID3D11Texture2D> textureMap;
 	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> textureMapSRV;
+	Microsoft::WRL::ComPtr<ID3D11SamplerState> samplerState;
 	greek_SB_Data* preLoad;
+	greek_Textures_SB_Data* preLoadTextures;
 
 	// -- PATHS -- 
 	std::wstring vsPath, psPath;
