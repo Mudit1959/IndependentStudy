@@ -54,5 +54,15 @@ struct GlyphVertexToPixel
     float2 uv : UVCOORD; // uv coordinates for sampling
 };
 
+struct GreekVertexToPixel
+{
+    float4 screenPosition : SV_POSITION; // XYZW Position
+    float2 uv : UVCOORD; // uv coordinates for sampling the texture
+    int2 scrollFlip : SCROLL_FLIP; // Is the element scrolling, is the element flipped along the y-axis?
+    float textureIndex : TEXTURE_INDEX; // Which texture are we sampling from?
+    
+};
+
+
 
 

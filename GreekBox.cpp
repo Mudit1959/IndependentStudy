@@ -1,6 +1,6 @@
-#include "GreekTextBox.h"
+#include "GreekBox.h"
 
-GreekTextBox::GreekTextBox(float wIn) 
+GreekBox::GreekBox(float wIn) 
 {
 	totalWidthR = TOTAL_WIDTH_TO_ANTA_RATIO;
 	totalHeightR = totalWidthR * GOLDEN_RATIO;
@@ -11,23 +11,27 @@ GreekTextBox::GreekTextBox(float wIn)
 	
 	pillarHeightR = totalHeightR - antaCapitalHeightR - antaBaseHeightR;
 
-	
+	timePassed = 0;
 
 	textboxOffset = DirectX::XMFLOAT2(100, 100);
 
 	SetScaling(wIn);
+	CalcTextureMapOnePixel(100, 54);
 	CreateSB();
+	SetConstants();
+	LoadShaders();
 	CreateSampler();
+	
 }
 
-void GreekTextBox::SetScaling(float wIn) 
+void GreekBox::SetScaling(float wIn) 
 {
 	if (wIn < 11) { return; }
 	
 	antaWidth = wIn;
 }
 
-void GreekTextBox::SetOffset(float x, float y) 
+void GreekBox::SetOffset(float x, float y) 
 {
 	if (x < 0 || y < 0) { return; }
 
@@ -35,7 +39,15 @@ void GreekTextBox::SetOffset(float x, float y)
 
 }
 
-void GreekTextBox::CreateSB() 
+void GreekBox::CalcTextureMapOnePixel(float x, float y)
+{
+	if (x < 0 || y < 0) { return; }
+
+	textureMapOnePixelSize.x = 1.0f / x;
+	textureMapOnePixelSize.y = 1.0f / y;
+}
+
+void GreekBox::CreateSB() 
 {
 	// -- STRUCTURED BUFFERS -- 
 	
@@ -52,17 +64,17 @@ void GreekTextBox::CreateSB()
 	sbDesc.ByteWidth = sizeof(greek_SB_Data) * GREEK_SB_MAX_SIZE;
 	sbDesc.StructureByteStride = sizeof(greek_SB_Data);
 	sbDesc.CPUAccessFlags = 0;
-	sbDesc.Usage = D3D11_USAGE_DEFAULT;
+	sbDesc.Usage = D3D11_USAGE_IMMUTABLE;
 
 	// -- PRELOAD DATA --
 	preLoad = new greek_SB_Data[GREEK_SB_MAX_SIZE];
 	//1) Draw Background first 
 	// The background box does not strech the entire width and height - would result in blocked out color where nothing should be visible
 	// Instead, imagine a box just overlapping by 2 pixels on all sides with other elements -> refer to diagram
-	preLoad[0].elementLocalRatioSize = DirectX::XMFLOAT2(totalWidthR - (1.5f * antaWidthR), pillarHeightR + (0.5f * antaCapitalHeightR) + (0.5f * antaBaseHeightR));
-	preLoad[0].elementLocalPixelSizeAdd = DirectX::XMFLOAT2(0, 0); // 4 pixels should be added to the size
-	preLoad[0].elementLocalRatioOffset = DirectX::XMFLOAT2(antaWidthR * 0.75f, antaCapitalHeightR/2.0f);
-	preLoad[0].elementLocalPixelOffset = DirectX::XMFLOAT2(0,0); // offset it back to overlap by 2 pixels each way
+	preLoad[0].elementRatioSize = DirectX::XMFLOAT2(totalWidthR - (1.5f * antaWidthR), pillarHeightR + (0.5f * antaCapitalHeightR) + (0.5f * antaBaseHeightR));
+	preLoad[0].elementPixelSizeAdd = DirectX::XMFLOAT2(0, 0); // 4 pixels should be added to the size
+	preLoad[0].elementRatioOffset = DirectX::XMFLOAT2(antaWidthR * 0.75f, antaCapitalHeightR/2.0f);
+	preLoad[0].elementPixelOffset = DirectX::XMFLOAT2(0,0); // offset it back to overlap by 2 pixels each way
 	preLoad[0].styleTexIndex = DirectX::XMINT2(0, Background);
 	preLoad[0].scrollFlip = DirectX::XMINT2(0, 0);
 
@@ -79,10 +91,10 @@ void GreekTextBox::CreateSB()
 		yOffset = i;
 		yOffset *= totalHeightR - meanderHeightR;
 		
-		preLoad[loopCounter].elementLocalRatioSize = DirectX::XMFLOAT2(totalWidthR - (1.5f * antaWidthR), meanderHeightR);
-		preLoad[loopCounter].elementLocalPixelSizeAdd = DirectX::XMFLOAT2(0, 0);
-		preLoad[loopCounter].elementLocalRatioOffset = DirectX::XMFLOAT2(0.75f * antaWidthR, yOffset);
-		preLoad[loopCounter].elementLocalPixelOffset = DirectX::XMFLOAT2(0, 0);
+		preLoad[loopCounter].elementRatioSize = DirectX::XMFLOAT2(totalWidthR - (1.5f * antaWidthR), meanderHeightR);
+		preLoad[loopCounter].elementPixelSizeAdd = DirectX::XMFLOAT2(0, 0);
+		preLoad[loopCounter].elementRatioOffset = DirectX::XMFLOAT2(0.75f * antaWidthR, yOffset);
+		preLoad[loopCounter].elementPixelOffset = DirectX::XMFLOAT2(0, 0);
 		preLoad[loopCounter].styleTexIndex = DirectX::XMINT2(0, Banner);
 		preLoad[loopCounter].scrollFlip = DirectX::XMINT2(1 - (i*2), 0); // -(i*2) to change the direction of the UV offset
 		loopCounter++;
@@ -99,10 +111,10 @@ void GreekTextBox::CreateSB()
 	{
 		xOffset = i; 
 		xOffset *= totalWidthR - antaWidthR;
-		preLoad[loopCounter].elementLocalRatioSize = DirectX::XMFLOAT2(antaWidthR, pillarHeightR);
-		preLoad[loopCounter].elementLocalPixelSizeAdd = DirectX::XMFLOAT2(0, 4);
-		preLoad[loopCounter].elementLocalRatioOffset = DirectX::XMFLOAT2(xOffset,yOffset);
-		preLoad[loopCounter].elementLocalPixelOffset = DirectX::XMFLOAT2(0, -2);
+		preLoad[loopCounter].elementRatioSize = DirectX::XMFLOAT2(antaWidthR, pillarHeightR);
+		preLoad[loopCounter].elementPixelSizeAdd = DirectX::XMFLOAT2(0, 4);
+		preLoad[loopCounter].elementRatioOffset = DirectX::XMFLOAT2(xOffset,yOffset);
+		preLoad[loopCounter].elementPixelOffset = DirectX::XMFLOAT2(0, -2);
 		preLoad[loopCounter].styleTexIndex = DirectX::XMINT2(0, Pillar);
 		preLoad[loopCounter].scrollFlip = DirectX::XMINT2(0, i);
 		loopCounter++;
@@ -114,10 +126,10 @@ void GreekTextBox::CreateSB()
 	{
 		xOffset = i;
 		xOffset *= totalWidthR - antaWidthR;
-		preLoad[loopCounter].elementLocalRatioSize = DirectX::XMFLOAT2(antaWidthR, antaCapitalHeightR);
-		preLoad[loopCounter].elementLocalPixelSizeAdd = DirectX::XMFLOAT2(0, 0);
-		preLoad[loopCounter].elementLocalRatioOffset = DirectX::XMFLOAT2(xOffset, yOffset);
-		preLoad[loopCounter].elementLocalPixelOffset = DirectX::XMFLOAT2(0, 0);
+		preLoad[loopCounter].elementRatioSize = DirectX::XMFLOAT2(antaWidthR, antaCapitalHeightR);
+		preLoad[loopCounter].elementPixelSizeAdd = DirectX::XMFLOAT2(0, 0);
+		preLoad[loopCounter].elementRatioOffset = DirectX::XMFLOAT2(xOffset, yOffset);
+		preLoad[loopCounter].elementPixelOffset = DirectX::XMFLOAT2(0, 0);
 		preLoad[loopCounter].styleTexIndex = DirectX::XMINT2(0, Capital);
 		preLoad[loopCounter].scrollFlip = DirectX::XMINT2(0, i);
 		loopCounter++;
@@ -129,10 +141,10 @@ void GreekTextBox::CreateSB()
 	{
 		xOffset = i;
 		xOffset *= totalWidthR - antaWidthR;
-		preLoad[loopCounter].elementLocalRatioSize = DirectX::XMFLOAT2(antaWidthR, antaBaseHeightR);
-		preLoad[loopCounter].elementLocalPixelSizeAdd = DirectX::XMFLOAT2(0, 0);
-		preLoad[loopCounter].elementLocalRatioOffset = DirectX::XMFLOAT2(xOffset, yOffset);
-		preLoad[loopCounter].elementLocalPixelOffset = DirectX::XMFLOAT2(0, 0);
+		preLoad[loopCounter].elementRatioSize = DirectX::XMFLOAT2(antaWidthR, antaBaseHeightR);
+		preLoad[loopCounter].elementPixelSizeAdd = DirectX::XMFLOAT2(0, 0);
+		preLoad[loopCounter].elementRatioOffset = DirectX::XMFLOAT2(xOffset, yOffset);
+		preLoad[loopCounter].elementPixelOffset = DirectX::XMFLOAT2(0, 0);
 		preLoad[loopCounter].styleTexIndex = DirectX::XMINT2(0, Base);
 		preLoad[loopCounter].scrollFlip = DirectX::XMINT2(0, i);
 		loopCounter++;
@@ -150,6 +162,7 @@ void GreekTextBox::CreateSB()
 	srvDesc.Format = DXGI_FORMAT_UNKNOWN; // Structured buffer has its own unique data size and organization.
 	srvDesc.ViewDimension = D3D11_SRV_DIMENSION_BUFFER;
 	srvDesc.Buffer.NumElements = GREEK_SB_MAX_SIZE;
+	srvDesc.Buffer.ElementWidth = sizeof(greek_SB_Data);
 
 	Graphics::Device->CreateShaderResourceView(greek_Elements_SB.Get(), &srvDesc, greek_Elements_SB_SRV.GetAddressOf());
 
@@ -166,28 +179,72 @@ void GreekTextBox::CreateSB()
 	sbDesc.ByteWidth = sizeof(greek_Textures_SB_Data) * numTextures;
 	sbDesc.StructureByteStride = sizeof(greek_Textures_SB_Data);
 	sbDesc.CPUAccessFlags = 0;
-	sbDesc.Usage = D3D11_USAGE_DEFAULT;
+	sbDesc.Usage = D3D11_USAGE_IMMUTABLE;
 
 	// -- PRELOAD DATA -- 
 	preLoadTextures = new greek_Textures_SB_Data[numTextures];
 
 	for (int i = 0; i < numTextures; i++) 
 	{
-		preLoadTextures[i].textureRawSize = DirectX::XMFLOAT2(texturesRawSizes[i * 2], texturesRawSizes[(i * 2) + 1]);
-		preLoadTextures[i].textureRawOffset = DirectX::XMFLOAT2(0, texturesRawOffsets[i]);
+		preLoadTextures[i].textureScaledSize = DirectX::XMFLOAT2(texturesRawSizes[i * 2] * textureMapOnePixelSize.x, texturesRawSizes[(i * 2) + 1] * textureMapOnePixelSize.y);
+		preLoadTextures[i].textureScaledOffset = DirectX::XMFLOAT2(0, texturesRawOffsets[i] * textureMapOnePixelSize.y);
 	}
 	
 	initialData = {};
 	initialData.pSysMem = preLoadTextures;
 
 	Graphics::Device->CreateBuffer(&sbDesc, &initialData, greek_Textures_SB.GetAddressOf());
+	srvDesc.Format = DXGI_FORMAT_UNKNOWN; // Structured buffer has its own unique data size and organization.
+	srvDesc.ViewDimension = D3D11_SRV_DIMENSION_BUFFER;
 	srvDesc.Buffer.NumElements = numTextures;
+	srvDesc.Buffer.ElementWidth = sizeof(greek_Textures_SB_Data);
 	Graphics::Device->CreateShaderResourceView(greek_Textures_SB.Get(), &srvDesc, greek_Elements_SB_SRV.GetAddressOf());
 
 	HRESULT res = DirectX::CreateWICTextureFromFile(Graphics::Device.Get(), Graphics::Context.Get(), FixPath(L"../../Assets/VisualDebug.png").c_str(), nullptr, textureMapSRV.GetAddressOf());
 }
 
-void GreekTextBox::CreateSampler()
+void GreekBox::SetConstants() 
+{
+	// -- Create constant buffer for the vertex shader -- 
+	
+	// Remember constant buffers are being written to every frame, so they must be editable by the CPU
+	// The screen size, the size of the anta (which sets the size for everything else), and the position of the text-box can change at any given moment.
+	// This is why they're being written to every frame. 
+	// The constant buffer will be written to using memcpy and Map(), which locks the GPU subresource for writing from the CPU
+
+	// Initial data -- testing 
+	vertexConstants.antaWidth = 30;
+	vertexConstants.textboxOffset = DirectX::XMFLOAT2(50, 50);
+	vertexConstants.textureSetSize = TEXTURE_SET_SIZE;
+
+}
+
+void GreekBox::LoadShaders() 
+{
+	// -- SET PATHS --
+	vertexPath = L"greekBoxVertex.cso";
+	pixelPath = L"greekBoxPixel.cso";
+
+	// -- LOAD VERTEX SHADER -- 
+	ID3DBlob* vertexBlob;
+	D3DReadFileToBlob(FixPath(vertexPath).c_str(), &vertexBlob);
+	Graphics::Device->CreateVertexShader(
+		vertexBlob->GetBufferPointer(),
+		vertexBlob->GetBufferSize(), 
+		0, 
+		vertexShader.GetAddressOf());
+
+	// -- LOAD PIXEL SHADER -- 
+	ID3DBlob* pixelBlob;
+	D3DReadFileToBlob(FixPath(pixelPath).c_str(), &pixelBlob);
+	Graphics::Device->CreatePixelShader(
+		pixelBlob->GetBufferPointer(),
+		pixelBlob->GetBufferSize(),
+		0,
+		pixelShader.GetAddressOf());
+}
+
+void GreekBox::CreateSampler()
 {
 	// -- CREATE SAMPLER --
 
@@ -204,7 +261,46 @@ void GreekTextBox::CreateSampler()
 	Graphics::Device->CreateSamplerState(&samplerDesc, samplerState.GetAddressOf());
 }
 
-GreekTextBox::~GreekTextBox()
+void GreekBox::Draw() 
+{
+	// -- SET TOPOLOGY -- 
+	Graphics::Context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
+
+	// No vertex or index buffers
+
+	// -- SET SHADERS & RESOURCES -- 
+	Graphics::Context->VSSetShader(vertexShader.Get(), 0, 0);
+	Graphics::Context->VSSetShaderResources(0, 1, greek_Elements_SB_SRV.GetAddressOf());
+	Graphics::FillAndBindNextConstantBuffer(&vertexConstants, sizeof(greek_VS_CB_Data), D3D11_VERTEX_SHADER, 0);
+
+	Graphics::Context->PSSetShader(pixelShader.Get(), 0, 0);
+	Graphics::Context->PSSetShaderResources(0, 1, greek_Textures_SB_SRV.GetAddressOf());
+	Graphics::Context->PSSetShaderResources(1, 1, textureMapSRV.GetAddressOf());
+	Graphics::Context->PSSetSamplers(0, 1, samplerState.GetAddressOf());
+	pixelConstants.time = timePassed;
+	Graphics::FillAndBindNextConstantBuffer(&pixelConstants, sizeof(greek_PS_CB_Data), D3D11_PIXEL_SHADER, 0);
+
+	// -- DRAW --
+	Graphics::Context->DrawInstanced(4, GREEK_SB_MAX_SIZE, 0, 0);
+
+	// -- UNBIND SAMPLERS AND RESOURCES -- 
+	ID3D11ShaderResourceView* nullSRV[3] = {nullptr, nullptr, nullptr};
+	Graphics::Context->VSSetShaderResources(0, 1, nullSRV);
+	Graphics::Context->PSSetShaderResources(0, 2, nullSRV);
+	ID3D11SamplerState* nullSampler[1] = { nullptr };
+	Graphics::Context->PSSetSamplers(0, 1, nullSampler);
+
+}
+
+void GreekBox::Update(float deltaTime) 
+{
+	timePassed+=deltaTime;
+	if (timePassed > 1) { timePassed -= 1.0f; }
+
+	vertexConstants.screenOnePixelSize = DirectX::XMFLOAT2(2.0f / Window::Width(), 2.0f / Window::Height());
+}
+
+GreekBox::~GreekBox()
 {
 	delete[] preLoad;
 	delete[] preLoadTextures;

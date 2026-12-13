@@ -381,7 +381,7 @@ void Graphics::PrintDebugMessages()
 /// <param name="registerSlot">The slot for the constant buffer</param>
 void Graphics::FillAndBindNextConstantBuffer(void* data, unsigned int dataSizeInBytes, D3D11_SHADER_TYPE shaderType, unsigned int registerSlot) 
 {
-	unsigned int incomingSize = ((dataSizeInBytes + 255) / 256) * 256; // Pad the incoming data to fit 256 byte blocks
+	unsigned int incomingSize = ((dataSizeInBytes + 255) / 256) * 256; // Pad the incoming data to fit in a storage size made up of 256 byte blocks
 
 	// If copying the incoming data will result in an overflow, *circle* back to the beginning BEFORE the copy
 	if (incomingSize + cbOffsetBytes > cbSizeBytes) { cbOffsetBytes = 0; } 

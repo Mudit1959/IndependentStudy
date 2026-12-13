@@ -10,6 +10,7 @@
 #include "Branch.h"
 #include "CornersOrnament.h"
 #include "LineOfText.h"
+#include "GreekBox.h"
 
 // ImGui header files
 #include "ImGui/imgui.h"
@@ -30,6 +31,7 @@ Box* renderBox;
 BackgroundRipple* ripplesBG;
 LineOfText* testDrive;
 CornersOrnament* corners;
+GreekBox* greekBox;
 
 float branchAttr[2];
 float cornerAttr[2];
@@ -52,6 +54,7 @@ Game::Game()
 	renderBox = new Box(); // ready to use
 	ripplesBG = new BackgroundRipple(Window::Width(), Window::Height());
 	testDrive = new LineOfText(410, 450);
+	greekBox = new GreekBox(30);
 	
 	corners = new CornersOrnament(renderBox);
 	corners->ScaleWithWidth(20);
@@ -184,6 +187,7 @@ void Game::Update(float deltaTime, float totalTime)
 	branch->SetOffset(branchAttr[0], branchAttr[1]);
 	ripplesBG->SetDropColorIntensityDamping(&rippleAttr[0]);
 	ripplesBG->Update(deltaTime);
+	greekBox->Update(deltaTime);
 
 	// Example input checking: Quit if the escape key is pressed
 	if (Input::KeyDown(VK_ESCAPE))
@@ -212,6 +216,8 @@ void Game::Draw(float deltaTime, float totalTime)
 	// Frame DRAW
 	{
 		ripplesBG->Draw(deltaTime);
+
+		greekBox->Draw();
 
 		// -- BRANCHES --
 		branch->ChangeDistance(deltaTime*30);

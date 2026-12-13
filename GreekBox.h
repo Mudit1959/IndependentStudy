@@ -52,6 +52,8 @@
 #define TEXTURE_SET_SIZE 5
 #define TEXTURE_SET_NUM 1
 #define GREEK_SB_MAX_SIZE 9
+#define TEXTURE_MAP_RAW_SIZE_X 100.0f
+#define TEXTURE_MAP_RAW_SIZE_Y 54.0f
 
 enum T
 {
@@ -64,46 +66,53 @@ enum T
 
 struct greek_SB_Data 
 {
-	DirectX::XMFLOAT2 elementLocalRatioOffset; // how is this element positioned within the box, based on ratios of the box?
-	DirectX::XMFLOAT2 elementLocalPixelOffset; // any additional pixel offsets to add?
+	DirectX::XMFLOAT2 elementRatioOffset; // how is this element positioned within the box, based on ratios of the box?
+	DirectX::XMFLOAT2 elementPixelOffset; // any additional pixel offsets to add?
 	
-	DirectX::XMFLOAT2 elementLocalRatioSize; // in defined ratios, how big is the element on screen?
-	DirectX::XMFLOAT2 elementLocalPixelSizeAdd; // how many pixel should be added to the size?
-	DirectX::XMINT2 styleTexIndex;
+	DirectX::XMFLOAT2 elementRatioSize; // in defined ratios, how big is the element on screen?
+	DirectX::XMFLOAT2 elementPixelSizeAdd; // how many pixel should be added to the size?
 
+	DirectX::XMINT2 styleTexIndex;
 	DirectX::XMINT2 scrollFlip;
 };
 
 struct greek_Textures_SB_Data 
 {
-	DirectX::XMFLOAT2 textureRawSize; // what is the size of the texture for this element in pixels on the map?
-	DirectX::XMFLOAT2 textureRawOffset; // which part of the map is this texture located? Offset along the y-axis in this case. 
+	DirectX::XMFLOAT2 textureScaledSize; // what is the size of the texture for this element in pixels on the map?
+	DirectX::XMFLOAT2 textureScaledOffset; // which part of the map is this texture located? Offset along the y-axis in this case. 
 };
 
-struct greekVS_CB_Data 
+struct greek_VS_CB_Data 
 {
-	DirectX::XMFLOAT2 textureMapOnePixelSize; // What is the one pixel ratio used to set UV coordinates for the vertices?
 	DirectX::XMFLOAT2 screenOnePixelSize; // To scale and offset the entire textbox accurately.
-	
 	DirectX::XMFLOAT2 textboxOffset; // where on the screen is the entire textbox?
 	float antaWidth;
-	float time;
+	int textureSetSize;
+};
+
+struct greek_PS_CB_Data 
+{
+	float time; // cannot interpolate this in the vertex shader -> woul lead to incorrect results
 };
 
 
-class GreekTextBox
+class GreekBox
 {
 public:
-	GreekTextBox(float wIn);
-	~GreekTextBox();
+	GreekBox(float wIn);
+	~GreekBox();
 
 	void CreateSB();
-	
+	void SetConstants();
+
 	void CreateSampler();
 	void LoadShaders();
 	void SetScaling(float wIn);
 	void SetOffset(float x, float y);
+	void CalcTextureMapOnePixel(float x, float y);
 
+	void Draw();
+	void Update(float deltaTime);
 	
 
 private:
@@ -147,14 +156,23 @@ private:
 	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> greek_Elements_SB_SRV;
 	Microsoft::WRL::ComPtr<ID3D11Buffer> greek_Textures_SB;
 	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> greek_Textures_SB_SRV;
+
 	Microsoft::WRL::ComPtr<ID3D11Texture2D> textureMap;
 	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> textureMapSRV;
 	Microsoft::WRL::ComPtr<ID3D11SamplerState> samplerState;
 	greek_SB_Data* preLoad;
 	greek_Textures_SB_Data* preLoadTextures;
 
+	Microsoft::WRL::ComPtr<ID3D11VertexShader> vertexShader;
+	Microsoft::WRL::ComPtr<ID3D11PixelShader> pixelShader;
+
+	greek_VS_CB_Data vertexConstants;
+	greek_PS_CB_Data pixelConstants;
+
+	float timePassed;
+
 	// -- PATHS -- 
-	std::wstring vsPath, psPath;
+	std::wstring vertexPath, pixelPath;
 
 };
 
