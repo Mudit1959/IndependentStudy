@@ -49,28 +49,29 @@
 #define BASE_ANTA_HEIGHT_TO_WIDTH 0.8f
 #define PILLAR_HEIGHT_TO_WIDTH 7.359
 
-#define TEXTURE_SET_SIZE 5
+#define TEXTURE_SET_SIZE 6
 #define TEXTURE_SET_NUM 1
 #define GREEK_SB_MAX_SIZE 9
 #define TEXTURE_MAP_RAW_SIZE_X 100.0f
-#define TEXTURE_MAP_RAW_SIZE_Y 54.0f
+#define TEXTURE_MAP_RAW_SIZE_Y 65.0f
 
 enum T
 {
 	Capital = 0,
-	Pillar = 1,
-	Base = 2,
-	Background = 3,
-	Banner = 4
+	PillarL = 1,
+	PillarR = 2,
+	Base = 3,
+	Background = 4,
+	Banner = 5
 };
 
 struct greek_SB_Data 
 {
 	DirectX::XMFLOAT2 elementRatioOffset; // how is this element positioned within the box, based on ratios of the box?
-	DirectX::XMFLOAT2 elementPixelOffset; // any additional pixel offsets to add?
+	//DirectX::XMFLOAT2 elementPixelOffset; // any additional pixel offsets to add?
 	
 	DirectX::XMFLOAT2 elementRatioSize; // in defined ratios, how big is the element on screen?
-	DirectX::XMFLOAT2 elementPixelSizeAdd; // how many pixel should be added to the size?
+	//DirectX::XMFLOAT2 elementPixelSizeAdd; // how many pixel should be added to the size?
 
 	DirectX::XMINT2 styleTexIndex;
 	DirectX::XMINT2 scrollFlip;
@@ -114,6 +115,7 @@ public:
 	void Draw();
 	void Update(float deltaTime);
 	
+	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> textureMapSRV;
 
 private:
 	// -- VARIABLES TO TRACK THE SIZE OF THE BOX AND ITS ELEMENTS -- 
@@ -137,11 +139,11 @@ private:
 	// This will be multiplied with the one pixel ratio in the vertex shader to yield the correct UV coordinates.
 	// Both X and Y values need to be stored, thus multiplied by 2
 	// Use mod in shader to add scrolling effect
-	// Capital | Pillar | Base | Background | Meander/Banner 
+	// Capital | Pillars - 2 | Base | Background | Meander/Banner 
 	const int numTextures = TEXTURE_SET_SIZE * TEXTURE_SET_NUM;
-	const float texturesRawSizes[TEXTURE_SET_SIZE * TEXTURE_SET_NUM * 2] = { 10,10, 10,10, 10,10, 10,10, 100,10, };
+	const float texturesRawSizes[TEXTURE_SET_SIZE * TEXTURE_SET_NUM * 2] = { 10,10, 10,10, 10,12, 10,10, 10,10, 100,10};
 	// Not multiplying by 2 because offset only along y axis
-	const float texturesRawOffsets[TEXTURE_SET_SIZE * TEXTURE_SET_NUM] = { 0, 11, 22, 44, 33 };
+	const float texturesRawOffsets[TEXTURE_SET_SIZE * TEXTURE_SET_NUM] = { 0, 11, 55, 22, 44, 33};
 	//And finally, a way to store the onePixel ratio along X and Y axis for the texture map
 	DirectX::XMFLOAT2 textureMapOnePixelSize;
 
@@ -158,7 +160,7 @@ private:
 	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> greek_Textures_SB_SRV;
 
 	Microsoft::WRL::ComPtr<ID3D11Texture2D> textureMap;
-	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> textureMapSRV;
+	
 	Microsoft::WRL::ComPtr<ID3D11SamplerState> samplerState;
 	greek_SB_Data* preLoad;
 	greek_Textures_SB_Data* preLoadTextures;

@@ -36,7 +36,7 @@ GreekBox* greekBox;
 float branchAttr[2];
 float cornerAttr[2];
 float rippleAttr[5];
-
+float greekBoxAttr[3];
 
 
 // --------------------------------------------------------
@@ -50,11 +50,12 @@ Game::Game()
 	branchAttr[1] = 280;
 	cornerAttr[0] = 50;
 	cornerAttr[1] = 80;
+	greekBoxAttr[2] = 30;
 	
 	renderBox = new Box(); // ready to use
 	ripplesBG = new BackgroundRipple(Window::Width(), Window::Height());
 	testDrive = new LineOfText(410, 450);
-	greekBox = new GreekBox(30);
+	greekBox = new GreekBox(greekBoxAttr[2]);
 	
 	corners = new CornersOrnament(renderBox);
 	corners->ScaleWithWidth(20);
@@ -135,6 +136,15 @@ void Game::ImGuiBuildUI()
 		ImGui::TreePop();
 	}
 
+	if (ImGui::TreeNode("Greek Box")) 
+	{
+		ImGui::Image((ImTextureID)(intptr_t)greekBox->textureMapSRV.Get(), ImVec2(200, 108));
+		ImGui::DragFloat("Pos X (0 -> Screen Width)", &greekBoxAttr[0], 0.5f, 0.0f, Window::Width(), "%.3f", flags);
+		ImGui::DragFloat("Pos Y (0 -> Screen Height)", &greekBoxAttr[1], 0.5f, 0.0f, Window::Height(), "%.3f", flags);
+		ImGui::DragFloat("Anta Width (11 -> 400)", &greekBoxAttr[2], 0.5f, 11, 400, "%.3f", flags);
+		ImGui::TreePop();
+	}
+
 
 	ImGui::End();
 }
@@ -157,6 +167,7 @@ Game::~Game()
 	delete renderBox;
 	delete ripplesBG;
 	delete testDrive;
+	delete greekBox;
 	
 }
 
@@ -188,6 +199,8 @@ void Game::Update(float deltaTime, float totalTime)
 	ripplesBG->SetDropColorIntensityDamping(&rippleAttr[0]);
 	ripplesBG->Update(deltaTime);
 	greekBox->Update(deltaTime);
+	greekBox->SetScaling(greekBoxAttr[2]);
+	greekBox->SetOffset(greekBoxAttr[0], greekBoxAttr[1]);
 
 	// Example input checking: Quit if the escape key is pressed
 	if (Input::KeyDown(VK_ESCAPE))
@@ -217,8 +230,6 @@ void Game::Draw(float deltaTime, float totalTime)
 	{
 		ripplesBG->Draw(deltaTime);
 
-		greekBox->Draw();
-
 		// -- BRANCHES --
 		branch->ChangeDistance(deltaTime*30);
 		branch->Draw();
@@ -226,6 +237,8 @@ void Game::Draw(float deltaTime, float totalTime)
 		corners->Draw(deltaTime);
 
 		testDrive->Draw();
+
+		greekBox->Draw();
 	}
 
 	Graphics::EnableZBuffer();

@@ -3,10 +3,8 @@
 struct Greek_VS_SB_Data
 {
     float2 elementRatioOffset; // how is this element positioned within the box, based on ratios of the box?
-    float2 elementPixelOffset; // any additional pixel offsets to add?
 	
     float2 elementRatioSize; // in defined ratios, how big is the element on screen?
-    float2 elementPixelSizeAdd; // how many pixel should be added to the size?
 
     int2 styleTexIndex;
     int2 scrollFlip;
@@ -26,15 +24,19 @@ GreekVertexToPixel main(uint instanceNum: SV_InstanceID, uint vertexNum : SV_Ver
 {
     GreekVertexToPixel output;
     
+    
     // ed -> short for element data
     Greek_VS_SB_Data ed = elementList[instanceNum];
+    
     
     // -- SET TEXTURE INDEX --
     // Pass on the texture to sample to the pixel shader
     // All styles and textures are 0 indexed!
-    output.textureIndex = (ed.styleTexIndex.x * (textureSetSize)) + ed.styleTexIndex.y;
+    output.textureIndex = (ed.styleTexIndex.x * (textureSetSize)) + ed.styleTexIndex.y; 
+    
     
     // -- CREATE CORRECT 0,0 ... 1,1 UVs -- 
+    
     // Create the uv coordinates of the vertex -> full explanation in glyphVertex
     output.uv.x = vertexNum % 2;
     output.uv.y = vertexNum / 2;
@@ -43,12 +45,15 @@ GreekVertexToPixel main(uint instanceNum: SV_InstanceID, uint vertexNum : SV_Ver
     // Using the uv coordinates create an imaginary cartesian space coordinate system for the object
     // This specific shader will generate a quad, with the anchor point/origin (0,0) at the top left vertex of the quad
     // With the height extending downward and the width extending to the right. 
-    float4 finalPos = (output.uv.x, output.uv.y * -1, 0.0f, 0.0f);
+    
+    float4 finalPos = float4(output.uv.x, output.uv.y * -1, 0, 1);
+    // 2 hours debugging here -> forgot the float4! This meant everything was null / 0. 
+    
     
     // Size the element to its final pixel size. 
     // There are two sizing inputs. One is making the use of the ratios of the elements for sizing. The second is an optional overlap sizing.
-    finalPos.x *= (ed.elementRatioSize.x * antaWidth) + ed.elementPixelSizeAdd.x;
-    finalPos.y *= (ed.elementRatioSize.y * antaWidth) + ed.elementPixelSizeAdd.y;
+    finalPos.x *= (ed.elementRatioSize.x * antaWidth);
+    finalPos.y *= (ed.elementRatioSize.y * antaWidth);
     
     // If ANY ROTATION needs to occur, the code for that would go HERE...
     // BEFORE sizing it to the screen. 
@@ -70,8 +75,8 @@ GreekVertexToPixel main(uint instanceNum: SV_InstanceID, uint vertexNum : SV_Ver
     // Within the box based on a pixel value (elementPixelOffset)
     // elementRatioOffset is multiplied with the antaWidth to get the pixel value. 
     float2 offset = float2(0, 0);
-    offset.x = (ed.elementRatioOffset.x * antaWidth) + ed.elementPixelOffset.x + textboxOffset.x;
-    offset.y = (ed.elementRatioOffset.y * antaWidth) + ed.elementPixelOffset.y + textboxOffset.y;
+    offset.x = (ed.elementRatioOffset.x * antaWidth) + textboxOffset.x;
+    offset.y = (ed.elementRatioOffset.y * antaWidth) + textboxOffset.y;
     
     // All of these are then multiplied with the appropriate screenPixel ratio to convert to a screen homogenous offset value
     offset.x *= screenOnePixelSize.x;
@@ -82,6 +87,7 @@ GreekVertexToPixel main(uint instanceNum: SV_InstanceID, uint vertexNum : SV_Ver
     // and subtracted from the Y value (because our coordinate system has Y be positive as it extends downwards!)
     finalPos.x += offset.x;
     finalPos.y -= offset.y;
+    
     
     output.screenPosition = finalPos;
     output.scrollFlip = ed.scrollFlip;

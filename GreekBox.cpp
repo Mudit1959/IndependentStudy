@@ -1,7 +1,12 @@
 #include "GreekBox.h"
 
+
 GreekBox::GreekBox(float wIn) 
 {
+	// -- SET PATHS --
+	vertexPath = L"greekBoxVertex.cso";
+	pixelPath = L"greekBoxPixel.cso";
+
 	totalWidthR = TOTAL_WIDTH_TO_ANTA_RATIO;
 	totalHeightR = totalWidthR * GOLDEN_RATIO;
 
@@ -14,12 +19,14 @@ GreekBox::GreekBox(float wIn)
 	timePassed = 0;
 
 	textboxOffset = DirectX::XMFLOAT2(100, 100);
-
+	
+	LoadShaders();
+	
 	SetScaling(wIn);
-	CalcTextureMapOnePixel(100, 54);
+	CalcTextureMapOnePixel(TEXTURE_MAP_RAW_SIZE_X, TEXTURE_MAP_RAW_SIZE_Y);
 	CreateSB();
 	SetConstants();
-	LoadShaders();
+	
 	CreateSampler();
 	
 }
@@ -56,25 +63,17 @@ void GreekBox::CreateSB()
 	// For the elements themselves;
 	// There are 9 objects to be displayed on screen in the following order
 	// Background | Banners - 2 | Pillars - 2| Anta Capitals - 2 | Anta Bases - 2
-	// Define the buffer to hold all these objects and information about them
-	// This information will not be rewritten by the CPU ever! Thus, do not assign any CPUAccessFlags.
-	D3D11_BUFFER_DESC sbDesc;
-	sbDesc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
-	sbDesc.MiscFlags = D3D11_RESOURCE_MISC_BUFFER_STRUCTURED;
-	sbDesc.ByteWidth = sizeof(greek_SB_Data) * GREEK_SB_MAX_SIZE;
-	sbDesc.StructureByteStride = sizeof(greek_SB_Data);
-	sbDesc.CPUAccessFlags = 0;
-	sbDesc.Usage = D3D11_USAGE_IMMUTABLE;
+	
 
 	// -- PRELOAD DATA --
 	preLoad = new greek_SB_Data[GREEK_SB_MAX_SIZE];
 	//1) Draw Background first 
 	// The background box does not strech the entire width and height - would result in blocked out color where nothing should be visible
 	// Instead, imagine a box just overlapping by 2 pixels on all sides with other elements -> refer to diagram
-	preLoad[0].elementRatioSize = DirectX::XMFLOAT2(totalWidthR - (1.5f * antaWidthR), pillarHeightR + (0.5f * antaCapitalHeightR) + (0.5f * antaBaseHeightR));
-	preLoad[0].elementPixelSizeAdd = DirectX::XMFLOAT2(0, 0); // 4 pixels should be added to the size
-	preLoad[0].elementRatioOffset = DirectX::XMFLOAT2(antaWidthR * 0.75f, antaCapitalHeightR/2.0f);
-	preLoad[0].elementPixelOffset = DirectX::XMFLOAT2(0,0); // offset it back to overlap by 2 pixels each way
+	float bgWidthR = totalWidthR - (2 * antaWidthR);
+	float bgHeightR = totalHeightR - meanderHeightR;
+	preLoad[0].elementRatioSize = DirectX::XMFLOAT2(1.03f * bgWidthR, bgHeightR);
+	preLoad[0].elementRatioOffset = DirectX::XMFLOAT2(antaWidthR - (0.015f * bgWidthR), meanderHeightR - (0.015f * bgHeightR));
 	preLoad[0].styleTexIndex = DirectX::XMINT2(0, Background);
 	preLoad[0].scrollFlip = DirectX::XMINT2(0, 0);
 
@@ -92,9 +91,7 @@ void GreekBox::CreateSB()
 		yOffset *= totalHeightR - meanderHeightR;
 		
 		preLoad[loopCounter].elementRatioSize = DirectX::XMFLOAT2(totalWidthR - (1.5f * antaWidthR), meanderHeightR);
-		preLoad[loopCounter].elementPixelSizeAdd = DirectX::XMFLOAT2(0, 0);
 		preLoad[loopCounter].elementRatioOffset = DirectX::XMFLOAT2(0.75f * antaWidthR, yOffset);
-		preLoad[loopCounter].elementPixelOffset = DirectX::XMFLOAT2(0, 0);
 		preLoad[loopCounter].styleTexIndex = DirectX::XMINT2(0, Banner);
 		preLoad[loopCounter].scrollFlip = DirectX::XMINT2(1 - (i*2), 0); // -(i*2) to change the direction of the UV offset
 		loopCounter++;
@@ -107,15 +104,14 @@ void GreekBox::CreateSB()
 	// By setting the flip parameter of scroll flip to 1, I can display the same texture reflected about the y-axis
 	float xOffset;
 	yOffset = antaCapitalHeightR;
+
 	for (int i = 0; i<2; i++) 
 	{
 		xOffset = i; 
 		xOffset *= totalWidthR - antaWidthR;
-		preLoad[loopCounter].elementRatioSize = DirectX::XMFLOAT2(antaWidthR, pillarHeightR);
-		preLoad[loopCounter].elementPixelSizeAdd = DirectX::XMFLOAT2(0, 4);
-		preLoad[loopCounter].elementRatioOffset = DirectX::XMFLOAT2(xOffset,yOffset);
-		preLoad[loopCounter].elementPixelOffset = DirectX::XMFLOAT2(0, -2);
-		preLoad[loopCounter].styleTexIndex = DirectX::XMINT2(0, Pillar);
+		preLoad[loopCounter].elementRatioSize = DirectX::XMFLOAT2(antaWidthR, pillarHeightR + (0.01f * antaCapitalHeightR));
+		preLoad[loopCounter].elementRatioOffset = DirectX::XMFLOAT2(xOffset,yOffset - (0.01f * antaCapitalHeightR));
+		preLoad[loopCounter].styleTexIndex = DirectX::XMINT2(0, PillarL + (i*1));
 		preLoad[loopCounter].scrollFlip = DirectX::XMINT2(0, i);
 		loopCounter++;
 	}
@@ -127,9 +123,7 @@ void GreekBox::CreateSB()
 		xOffset = i;
 		xOffset *= totalWidthR - antaWidthR;
 		preLoad[loopCounter].elementRatioSize = DirectX::XMFLOAT2(antaWidthR, antaCapitalHeightR);
-		preLoad[loopCounter].elementPixelSizeAdd = DirectX::XMFLOAT2(0, 0);
 		preLoad[loopCounter].elementRatioOffset = DirectX::XMFLOAT2(xOffset, yOffset);
-		preLoad[loopCounter].elementPixelOffset = DirectX::XMFLOAT2(0, 0);
 		preLoad[loopCounter].styleTexIndex = DirectX::XMINT2(0, Capital);
 		preLoad[loopCounter].scrollFlip = DirectX::XMINT2(0, i);
 		loopCounter++;
@@ -142,9 +136,7 @@ void GreekBox::CreateSB()
 		xOffset = i;
 		xOffset *= totalWidthR - antaWidthR;
 		preLoad[loopCounter].elementRatioSize = DirectX::XMFLOAT2(antaWidthR, antaBaseHeightR);
-		preLoad[loopCounter].elementPixelSizeAdd = DirectX::XMFLOAT2(0, 0);
 		preLoad[loopCounter].elementRatioOffset = DirectX::XMFLOAT2(xOffset, yOffset);
-		preLoad[loopCounter].elementPixelOffset = DirectX::XMFLOAT2(0, 0);
 		preLoad[loopCounter].styleTexIndex = DirectX::XMINT2(0, Base);
 		preLoad[loopCounter].scrollFlip = DirectX::XMINT2(0, i);
 		loopCounter++;
@@ -152,19 +144,31 @@ void GreekBox::CreateSB()
 
 	// -- SET ELEMENT DATA TO BUFFER --
 	
+	// MAJOR ERROR -> ElementWidth and ElementOffset are being set to extreme values that lie far outside the upper bounds... why?
+
+	// Define the buffer to hold all these objects and information about them
+	// This information will not be rewritten by the CPU ever! Thus, do not assign any CPUAccessFlags.
+	D3D11_BUFFER_DESC elementSBDesc, textureSBDesc = {};
+	elementSBDesc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+	elementSBDesc.MiscFlags = D3D11_RESOURCE_MISC_BUFFER_STRUCTURED;
+	elementSBDesc.ByteWidth = GREEK_SB_MAX_SIZE * sizeof(greek_SB_Data);
+	elementSBDesc.StructureByteStride = sizeof(greek_SB_Data);
+	elementSBDesc.CPUAccessFlags = 0;
+	elementSBDesc.Usage = D3D11_USAGE_IMMUTABLE;
+
 	// Use D3D11_SUBRESOURCE_DATA to point to the CPU-side data structure holding all memory to load into the buffer!
-	D3D11_SUBRESOURCE_DATA initialData = {};
-	initialData.pSysMem = preLoad;
+	D3D11_SUBRESOURCE_DATA elementData = {};
+	elementData.pSysMem = preLoad;
 
-	Graphics::Device->CreateBuffer(&sbDesc, &initialData, greek_Elements_SB.GetAddressOf());
+	Graphics::Device->CreateBuffer(&elementSBDesc, &elementData, greek_Elements_SB.GetAddressOf());
 
-	D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc;
-	srvDesc.Format = DXGI_FORMAT_UNKNOWN; // Structured buffer has its own unique data size and organization.
-	srvDesc.ViewDimension = D3D11_SRV_DIMENSION_BUFFER;
-	srvDesc.Buffer.NumElements = GREEK_SB_MAX_SIZE;
-	srvDesc.Buffer.ElementWidth = sizeof(greek_SB_Data);
+	D3D11_SHADER_RESOURCE_VIEW_DESC elementSRVDesc, textureSRVDesc = {};
+	elementSRVDesc.Format = DXGI_FORMAT_UNKNOWN; // Structured buffer has its own unique data size and organization.
+	elementSRVDesc.ViewDimension = D3D11_SRV_DIMENSION_BUFFER; // Treat this as a simple buffer of data
+	elementSRVDesc.Buffer.NumElements = GREEK_SB_MAX_SIZE; // These are the maximum number of elements
+	elementSRVDesc.Buffer.FirstElement = (unsigned int)0; // This was necessary here, but not elsewhere...
 
-	Graphics::Device->CreateShaderResourceView(greek_Elements_SB.Get(), &srvDesc, greek_Elements_SB_SRV.GetAddressOf());
+	HRESULT res = Graphics::Device->CreateShaderResourceView(greek_Elements_SB.Get(), &elementSRVDesc, greek_Elements_SB_SRV.GetAddressOf());
 
 	// -----------------------------------------------------------------------------------------------------------
 
@@ -174,12 +178,12 @@ void GreekBox::CreateSB()
 	// The size of this buffer should be equal to the total no.of textures on the texture map. 
 	// This is kept track of by the TEXTURE_SET_NUM & TEXTURE_SET_SIZE macros
 	
-	sbDesc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
-	sbDesc.MiscFlags = D3D11_RESOURCE_MISC_BUFFER_STRUCTURED;
-	sbDesc.ByteWidth = sizeof(greek_Textures_SB_Data) * numTextures;
-	sbDesc.StructureByteStride = sizeof(greek_Textures_SB_Data);
-	sbDesc.CPUAccessFlags = 0;
-	sbDesc.Usage = D3D11_USAGE_IMMUTABLE;
+	textureSBDesc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+	textureSBDesc.MiscFlags = D3D11_RESOURCE_MISC_BUFFER_STRUCTURED;
+	textureSBDesc.ByteWidth = sizeof(greek_Textures_SB_Data) * numTextures;
+	textureSBDesc.StructureByteStride = sizeof(greek_Textures_SB_Data);
+	textureSBDesc.CPUAccessFlags = 0;
+	textureSBDesc.Usage = D3D11_USAGE_IMMUTABLE;
 
 	// -- PRELOAD DATA -- 
 	preLoadTextures = new greek_Textures_SB_Data[numTextures];
@@ -189,18 +193,25 @@ void GreekBox::CreateSB()
 		preLoadTextures[i].textureScaledSize = DirectX::XMFLOAT2(texturesRawSizes[i * 2] * textureMapOnePixelSize.x, texturesRawSizes[(i * 2) + 1] * textureMapOnePixelSize.y);
 		preLoadTextures[i].textureScaledOffset = DirectX::XMFLOAT2(0, texturesRawOffsets[i] * textureMapOnePixelSize.y);
 	}
+
+	for (int i = 0; i < numTextures; i++) 
+	{
+		printf("Size X : %f | Size Y : %f | ", preLoadTextures[i].textureScaledSize.x, preLoadTextures[i].textureScaledSize.y);
+		printf("Offset X : %f | Offset Y : %f\n", preLoadTextures[i].textureScaledOffset.x, preLoadTextures[i].textureScaledOffset.y);
+	}
 	
-	initialData = {};
-	initialData.pSysMem = preLoadTextures;
+	D3D11_SUBRESOURCE_DATA textureData = {};
+	textureData.pSysMem = preLoadTextures;
 
-	Graphics::Device->CreateBuffer(&sbDesc, &initialData, greek_Textures_SB.GetAddressOf());
-	srvDesc.Format = DXGI_FORMAT_UNKNOWN; // Structured buffer has its own unique data size and organization.
-	srvDesc.ViewDimension = D3D11_SRV_DIMENSION_BUFFER;
-	srvDesc.Buffer.NumElements = numTextures;
-	srvDesc.Buffer.ElementWidth = sizeof(greek_Textures_SB_Data);
-	Graphics::Device->CreateShaderResourceView(greek_Textures_SB.Get(), &srvDesc, greek_Elements_SB_SRV.GetAddressOf());
+	Graphics::Device->CreateBuffer(&textureSBDesc, &textureData, greek_Textures_SB.GetAddressOf());
 
-	HRESULT res = DirectX::CreateWICTextureFromFile(Graphics::Device.Get(), Graphics::Context.Get(), FixPath(L"../../Assets/VisualDebug.png").c_str(), nullptr, textureMapSRV.GetAddressOf());
+	textureSRVDesc.Format = DXGI_FORMAT_UNKNOWN; // Structured buffer has its own unique data size and organization.
+	textureSRVDesc.ViewDimension = D3D11_SRV_DIMENSION_BUFFER;
+	textureSRVDesc.Buffer.NumElements = numTextures;
+	
+	Graphics::Device->CreateShaderResourceView(greek_Textures_SB.Get(), &textureSRVDesc, greek_Textures_SB_SRV.GetAddressOf());
+
+	DirectX::CreateWICTextureFromFile(Graphics::Device.Get(), Graphics::Context.Get(), FixPath(L"../../Assets/VisualDebug.png").c_str(), nullptr, textureMapSRV.GetAddressOf());
 }
 
 void GreekBox::SetConstants() 
@@ -212,18 +223,15 @@ void GreekBox::SetConstants()
 	// This is why they're being written to every frame. 
 	// The constant buffer will be written to using memcpy and Map(), which locks the GPU subresource for writing from the CPU
 
-	// Initial data -- testing 
-	vertexConstants.antaWidth = 30;
-	vertexConstants.textboxOffset = DirectX::XMFLOAT2(50, 50);
+	vertexConstants.antaWidth = antaWidth;
+	vertexConstants.textboxOffset = textboxOffset;
 	vertexConstants.textureSetSize = TEXTURE_SET_SIZE;
 
 }
 
 void GreekBox::LoadShaders() 
 {
-	// -- SET PATHS --
-	vertexPath = L"greekBoxVertex.cso";
-	pixelPath = L"greekBoxPixel.cso";
+	
 
 	// -- LOAD VERTEX SHADER -- 
 	ID3DBlob* vertexBlob;
@@ -250,11 +258,11 @@ void GreekBox::CreateSampler()
 
 	// Define sampler description
 	D3D11_SAMPLER_DESC samplerDesc = {};
-	samplerDesc.AddressU = D3D11_TEXTURE_ADDRESS_BORDER;
-	samplerDesc.AddressV = D3D11_TEXTURE_ADDRESS_BORDER;
-	samplerDesc.AddressW = D3D11_TEXTURE_ADDRESS_BORDER;
-	samplerDesc.BorderColor[3] = 0.0f; // Setting alpha of the border color to 0
-	samplerDesc.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR; // I want smooth interpolation, and am not concerned about sharpness/noise
+	samplerDesc.AddressU = D3D11_TEXTURE_ADDRESS_CLAMP;
+	samplerDesc.AddressV = D3D11_TEXTURE_ADDRESS_CLAMP;
+	samplerDesc.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;
+	
+	samplerDesc.Filter = D3D11_FILTER_MIN_MAG_MIP_POINT; // I want smooth interpolation, and am not concerned about sharpness/noise
 	samplerDesc.MaxLOD = D3D11_FLOAT32_MAX;
 
 	// Then use Device for creation on the GPU
@@ -270,10 +278,14 @@ void GreekBox::Draw()
 
 	// -- SET SHADERS & RESOURCES -- 
 	Graphics::Context->VSSetShader(vertexShader.Get(), 0, 0);
+	Graphics::Context->PSSetShader(pixelShader.Get(), 0, 0);
+
+	SetConstants();
+
 	Graphics::Context->VSSetShaderResources(0, 1, greek_Elements_SB_SRV.GetAddressOf());
 	Graphics::FillAndBindNextConstantBuffer(&vertexConstants, sizeof(greek_VS_CB_Data), D3D11_VERTEX_SHADER, 0);
 
-	Graphics::Context->PSSetShader(pixelShader.Get(), 0, 0);
+	
 	Graphics::Context->PSSetShaderResources(0, 1, greek_Textures_SB_SRV.GetAddressOf());
 	Graphics::Context->PSSetShaderResources(1, 1, textureMapSRV.GetAddressOf());
 	Graphics::Context->PSSetSamplers(0, 1, samplerState.GetAddressOf());
@@ -290,12 +302,14 @@ void GreekBox::Draw()
 	ID3D11SamplerState* nullSampler[1] = { nullptr };
 	Graphics::Context->PSSetSamplers(0, 1, nullSampler);
 
+	// -- RESET TOPOLOGY -- 
+	Graphics::Context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+
 }
 
 void GreekBox::Update(float deltaTime) 
 {
-	timePassed+=deltaTime;
-	if (timePassed > 1) { timePassed -= 1.0f; }
+	timePassed+=deltaTime * 0.1;
 
 	vertexConstants.screenOnePixelSize = DirectX::XMFLOAT2(2.0f / Window::Width(), 2.0f / Window::Height());
 }

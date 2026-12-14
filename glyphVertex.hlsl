@@ -37,6 +37,7 @@ GlyphVertexToPixel main(uint glyphNum : SV_InstanceID, uint vertexNum : SV_Verte
     // Sets up a box with the top left as the anchor point
     // Now remember, the box follows normal cartesian coordinates, which means the y value will decrease as I go from top left to bottom right
     // The depth-buffer (z-buffer) should be disabled at this point.
+    // Remember to always set W to 1!
     float4 finalPos = float4(output.uv.x, output.uv.y * -1, 0, 1);
     
     // Adjust the X UV coordinate appropriately to sample correctly
