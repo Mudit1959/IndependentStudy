@@ -23,7 +23,7 @@ GreekBox::GreekBox(float wIn)
 	LoadShaders();
 	
 	SetScaling(wIn);
-	CalcTextureMapOnePixel(TEXTURE_MAP_RAW_SIZE_X, TEXTURE_MAP_RAW_SIZE_Y);
+	CalcTextureMapOnePixel();
 	CreateSB();
 	SetConstants();
 	
@@ -46,12 +46,10 @@ void GreekBox::SetOffset(float x, float y)
 
 }
 
-void GreekBox::CalcTextureMapOnePixel(float x, float y)
+void GreekBox::CalcTextureMapOnePixel()
 {
-	if (x < 0 || y < 0) { return; }
-
-	textureMapOnePixelSize.x = 1.0f / x;
-	textureMapOnePixelSize.y = 1.0f / y;
+	textureMapOnePixelSize.x = 1.0f / TEXTURE_MAP_RAW_SIZE_X;
+	textureMapOnePixelSize.y = 1.0f / TEXTURE_MAP_RAW_SIZE_Y;
 }
 
 void GreekBox::CreateSB() 

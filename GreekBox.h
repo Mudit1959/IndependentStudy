@@ -110,7 +110,7 @@ public:
 	void LoadShaders();
 	void SetScaling(float wIn);
 	void SetOffset(float x, float y);
-	void CalcTextureMapOnePixel(float x, float y);
+	void CalcTextureMapOnePixel();
 
 	void Draw();
 	void Update(float deltaTime);

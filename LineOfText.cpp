@@ -110,7 +110,7 @@ void LineOfText::LoadSampler()
 	samplerDesc.AddressV = D3D11_TEXTURE_ADDRESS_BORDER;
 	samplerDesc.AddressW = D3D11_TEXTURE_ADDRESS_BORDER;
 	samplerDesc.BorderColor[3] = 0.0f; // Setting alpha of the border color to 0
-	samplerDesc.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR; // I do not want a pixelated effect for this font. 
+	samplerDesc.Filter = D3D11_FILTER_MIN_MAG_MIP_POINT; // I do not want a pixelated effect for this font. 
 	samplerDesc.MaxLOD = D3D11_FLOAT32_MAX;
 
 	// Then use Device for creation on the GPU
