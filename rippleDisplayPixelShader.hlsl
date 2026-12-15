@@ -14,5 +14,5 @@ float4 main(RippleVertexToPixel input) : SV_TARGET
     a /= 255.0f;
     a = pow(a, 1.0f / 2.2f); // applying gamma correction greatly improved the final result
     
-    return float4(color,a);
+    return float4(color, min(1, a));
 }

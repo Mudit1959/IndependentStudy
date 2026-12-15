@@ -48,8 +48,10 @@ Game::Game()
 	Game::ImGuiInitialize();
 	branchAttr[0] = 490;
 	branchAttr[1] = 280;
-	cornerAttr[0] = 50;
-	cornerAttr[1] = 80;
+	cornerAttr[0] = 30;
+	cornerAttr[1] = 40;
+	greekBoxAttr[0] = 180;
+	greekBoxAttr[1] = 220;
 	greekBoxAttr[2] = 30;
 	
 	renderBox = new Box(); // ready to use
@@ -58,7 +60,7 @@ Game::Game()
 	greekBox = new GreekBox(greekBoxAttr[2]);
 	
 	corners = new CornersOrnament(renderBox);
-	corners->ScaleWithWidth(20);
+	corners->ScaleWithWidth(50);
 
 	branch = new Branch(renderBox, 80, 80, 70, 50, 50, 50);
 	branch->AddNode(50, -20, 25);

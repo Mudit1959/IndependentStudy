@@ -24,7 +24,8 @@ float4 main(GreekVertexToPixel input) : SV_TARGET
     // Moreover, it should be adjusted on the CPU-side - unecessary computation for several pixels here
     // Just relax and add time here, if scroll is active (1)
     // If scroll is inactive (0), the u value will not change!
-    calcUV.x += input.scrollFlip.x * frac(time);
+    calcUV.x += input.scrollFlip.x * frac(time) * input.scrollFlip.y;
+    
     // After adding scroll, if the image should be flipped, compute that here
     // Say the image is scrolling and is flipped.
     // At time 0.2, uv 0,0 becomes 0.2, 0 and finally 0.8, 0
@@ -38,8 +39,8 @@ float4 main(GreekVertexToPixel input) : SV_TARGET
     
     // Thus, flipping also flips the scroll!
     // Now that we have our calculations working, how do we sample the correct point in the texture?
-    calcUV.x = abs(calcUV.x - 0);
-    
+    calcUV.x = abs(calcUV.x - abs(input.scrollFlip.y));
+    calcUV.x = calcUV.x;
     float2 sampleUV = (0, 0);
     
     // First, navigate to the top-left corner of the box

@@ -91,7 +91,6 @@ GreekVertexToPixel main(uint instanceNum: SV_InstanceID, uint vertexNum : SV_Ver
     
     output.screenPosition = finalPos;
     output.scrollFlip = ed.scrollFlip;
-    
     // At this point, we have the element of the textbox sized correctly, positioned correctly, 
     // with UV of 0,0 top left & 1,1 bottom right. We have the index of the texture to sample,
     // and two integers indicating whether the object should be scrolling and should be flipped with 1/0.

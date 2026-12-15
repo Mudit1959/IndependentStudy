@@ -45,15 +45,16 @@
 #define GOLDEN_RATIO 1.618f
 
 #define TOTAL_WIDTH_TO_ANTA_RATIO 5.5f
-#define CAPITAL_ANTA_HEIGHT_TO_WIDTH 0.74f
-#define BASE_ANTA_HEIGHT_TO_WIDTH 0.8f
-#define PILLAR_HEIGHT_TO_WIDTH 7.359
+#define CAPITAL_ANTA_HEIGHT_TO_WIDTH 0.72f
+#define BASE_ANTA_HEIGHT_TO_WIDTH 0.9f
+#define PILLAR_WIDTH_TO_ANTA_RATIO 0.67f;
+#define PILLAR_HEIGHT_TO_WIDTH 8.29f
 
 #define TEXTURE_SET_SIZE 6
 #define TEXTURE_SET_NUM 1
 #define GREEK_SB_MAX_SIZE 9
-#define TEXTURE_MAP_RAW_SIZE_X 100.0f
-#define TEXTURE_MAP_RAW_SIZE_Y 65.0f
+#define TEXTURE_MAP_RAW_SIZE_X 3210.0f
+#define TEXTURE_MAP_RAW_SIZE_Y 3250.0f
 
 enum T
 {
@@ -75,6 +76,7 @@ struct greek_SB_Data
 
 	DirectX::XMINT2 styleTexIndex;
 	DirectX::XMINT2 scrollFlip;
+
 };
 
 struct greek_Textures_SB_Data 
@@ -129,7 +131,7 @@ private:
 	const float antaWidthR = 1;
 	float antaWidth; // Fed into the vertex shader and multiplied with the provided ratio for each vertex. Potentially faster, and less code on CPU side 
 	float totalWidthR, totalHeightR;
-	float meanderHeightR, pillarHeightR, antaBaseHeightR, antaCapitalHeightR;
+	float meanderHeightR, pillarHeightR, antaBaseHeightR, antaCapitalHeightR, pillarWidthR;
 	
 	// Track the offset of the box from a top-left and a center anchor. 
 	// In the current setup, all elements of the box are generated at the top-left corner of the box with top-left anchors and are offsetted accordingly too. 
@@ -141,9 +143,23 @@ private:
 	// Use mod in shader to add scrolling effect
 	// Capital | Pillars - 2 | Base | Background | Meander/Banner 
 	const int numTextures = TEXTURE_SET_SIZE * TEXTURE_SET_NUM;
-	const float texturesRawSizes[TEXTURE_SET_SIZE * TEXTURE_SET_NUM * 2] = { 10,10, 10,10, 10,12, 10,10, 10,10, 100,10};
-	// Not multiplying by 2 because offset only along y axis
-	const float texturesRawOffsets[TEXTURE_SET_SIZE * TEXTURE_SET_NUM] = { 0, 11, 55, 22, 44, 33};
+	const float texturesRawSizes[TEXTURE_SET_SIZE * TEXTURE_SET_NUM * 2] = { 
+		2000,1440, // Capital Width, Height
+		275, 2280, // Left Pillar
+		275, 2280, // Right Pillar
+		2000, 1800, // Base
+		500, 500, // Background
+		600, 100
+
+	};
+	const float texturesRawOffsets[TEXTURE_SET_SIZE * TEXTURE_SET_NUM * 2] = { 
+		0,0, // Capital Top-Left X,Y
+		2010, 0, // Left Pillar
+		2310, 0, // Right Pillar
+		0, 1450, // Base
+		1000, 2400, // Background
+		2610, 0 // Meander/Banner
+	};
 	//And finally, a way to store the onePixel ratio along X and Y axis for the texture map
 	DirectX::XMFLOAT2 textureMapOnePixelSize;
 

@@ -13,7 +13,7 @@ GreekBox::GreekBox(float wIn)
 	antaCapitalHeightR = CAPITAL_ANTA_HEIGHT_TO_WIDTH;
 	meanderHeightR = antaCapitalHeightR * 0.8f;
 	antaBaseHeightR = BASE_ANTA_HEIGHT_TO_WIDTH;
-	
+	pillarWidthR = PILLAR_WIDTH_TO_ANTA_RATIO;
 	pillarHeightR = totalHeightR - antaCapitalHeightR - antaBaseHeightR;
 
 	timePassed = 0;
@@ -91,7 +91,7 @@ void GreekBox::CreateSB()
 		preLoad[loopCounter].elementRatioSize = DirectX::XMFLOAT2(totalWidthR - (1.5f * antaWidthR), meanderHeightR);
 		preLoad[loopCounter].elementRatioOffset = DirectX::XMFLOAT2(0.75f * antaWidthR, yOffset);
 		preLoad[loopCounter].styleTexIndex = DirectX::XMINT2(0, Banner);
-		preLoad[loopCounter].scrollFlip = DirectX::XMINT2(1 - (i*2), 0); // -(i*2) to change the direction of the UV offset
+		preLoad[loopCounter].scrollFlip = DirectX::XMINT2(1, 1 - (i*2)); // -(i*2) to change the direction of the UV offset
 		loopCounter++;
 	}
 
@@ -105,9 +105,10 @@ void GreekBox::CreateSB()
 
 	for (int i = 0; i<2; i++) 
 	{
-		xOffset = i; 
-		xOffset *= totalWidthR - antaWidthR;
-		preLoad[loopCounter].elementRatioSize = DirectX::XMFLOAT2(antaWidthR, pillarHeightR + (0.01f * antaCapitalHeightR));
+		xOffset = antaWidthR - pillarWidthR; 
+		xOffset += i * (totalWidthR - antaWidthR - 1 + pillarWidthR);
+
+		preLoad[loopCounter].elementRatioSize = DirectX::XMFLOAT2( pillarWidthR, pillarHeightR + (0.01f * antaCapitalHeightR));
 		preLoad[loopCounter].elementRatioOffset = DirectX::XMFLOAT2(xOffset,yOffset - (0.01f * antaCapitalHeightR));
 		preLoad[loopCounter].styleTexIndex = DirectX::XMINT2(0, PillarL + (i*1));
 		preLoad[loopCounter].scrollFlip = DirectX::XMINT2(0, i);
@@ -189,7 +190,7 @@ void GreekBox::CreateSB()
 	for (int i = 0; i < numTextures; i++) 
 	{
 		preLoadTextures[i].textureScaledSize = DirectX::XMFLOAT2(texturesRawSizes[i * 2] * textureMapOnePixelSize.x, texturesRawSizes[(i * 2) + 1] * textureMapOnePixelSize.y);
-		preLoadTextures[i].textureScaledOffset = DirectX::XMFLOAT2(0, texturesRawOffsets[i] * textureMapOnePixelSize.y);
+		preLoadTextures[i].textureScaledOffset = DirectX::XMFLOAT2(texturesRawOffsets[i*2] * textureMapOnePixelSize.x, texturesRawOffsets[(i * 2) + 1] * textureMapOnePixelSize.y);
 	}
 
 	for (int i = 0; i < numTextures; i++) 
@@ -209,7 +210,7 @@ void GreekBox::CreateSB()
 	
 	Graphics::Device->CreateShaderResourceView(greek_Textures_SB.Get(), &textureSRVDesc, greek_Textures_SB_SRV.GetAddressOf());
 
-	DirectX::CreateWICTextureFromFile(Graphics::Device.Get(), Graphics::Context.Get(), FixPath(L"../../Assets/VisualDebug.png").c_str(), nullptr, textureMapSRV.GetAddressOf());
+	DirectX::CreateWICTextureFromFile(Graphics::Device.Get(), Graphics::Context.Get(), FixPath(L"../../Assets/TextureMap.png").c_str(), nullptr, textureMapSRV.GetAddressOf());
 }
 
 void GreekBox::SetConstants() 
@@ -256,9 +257,9 @@ void GreekBox::CreateSampler()
 
 	// Define sampler description
 	D3D11_SAMPLER_DESC samplerDesc = {};
-	samplerDesc.AddressU = D3D11_TEXTURE_ADDRESS_CLAMP;
-	samplerDesc.AddressV = D3D11_TEXTURE_ADDRESS_CLAMP;
-	samplerDesc.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;
+	samplerDesc.AddressU = D3D11_TEXTURE_ADDRESS_MIRROR;
+	samplerDesc.AddressV = D3D11_TEXTURE_ADDRESS_MIRROR;
+	samplerDesc.AddressW = D3D11_TEXTURE_ADDRESS_MIRROR;
 	
 	samplerDesc.Filter = D3D11_FILTER_MIN_MAG_MIP_POINT; // I want smooth interpolation, and am not concerned about sharpness/noise
 	samplerDesc.MaxLOD = D3D11_FLOAT32_MAX;

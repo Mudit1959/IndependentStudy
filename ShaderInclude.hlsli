@@ -61,7 +61,6 @@ struct GreekVertexToPixel
     
     int2 scrollFlip : SCROLL_FLIP; // Is the element scrolling, is the element flipped along the y-axis?
     float textureIndex : TEXTURE_INDEX; // Which texture are we sampling from?
-    
 };
 
 
